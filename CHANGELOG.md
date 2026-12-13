@@ -2,6 +2,11 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.21.1] — 2026-12-13
+
+### Fixed — Placement rings respect fog of war
+- Rings are only drawn for tokens the VTT can currently see (party marker / PC vision). Tokens in unexplored darkness get no ring, so "Show rings now" no longer reveals hidden enemies. Scenes without token vision are unaffected.
+
 ## [0.21.0] — 2026-12-13
 
 ### Added — "Show rings now" toggle

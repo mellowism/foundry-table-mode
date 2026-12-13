@@ -34,6 +34,21 @@ function setupCombat() {
   return combat;
 }
 
+/**
+ * Only ring tokens the TV can actually see right now (party marker / PC vision).
+ * If the scene has no token vision, everything counts as seen.
+ */
+function seenByVtt(doc, x, y, tolerance) {
+  const vis = canvas.visibility;
+  if (!vis || typeof vis.testVisibility !== 'function') return true;
+  if (canvas.scene && canvas.scene.tokenVision === false) return true;
+  try {
+    return vis.testVisibility({ x, y }, { tolerance, object: doc.object ?? null });
+  } catch (_) {
+    return true;
+  }
+}
+
 function ensureLayer() {
   if (layer && !layer.destroyed) return layer;
   const parent = canvas?.interface ?? canvas?.stage;
@@ -77,6 +92,7 @@ function draw() {
     const cx = doc.x + w / 2;
     const cy = doc.y + h / 2;
     const r = Math.min(w, h) / 2 * 0.9;
+    if (!seenByVtt(doc, cx, cy, Math.min(w, h) / 4)) continue;   // respect fog / vision
     const color = COLORS[doc.disposition] ?? COLORS[0];
     g.lineStyle(Math.max(3, grid * 0.06), color, RING_ALPHA);
     g.beginFill(color, FILL_ALPHA);
@@ -101,7 +117,7 @@ export function registerPlacementRingHooks() {
   const r = () => refreshPlacementRings();
   for (const h of ['canvasReady', 'createCombat', 'updateCombat', 'deleteCombat',
                    'combatStart', 'createCombatant', 'updateCombatant', 'deleteCombatant',
-                   'createToken', 'deleteToken']) {
+                   'createToken', 'deleteToken', 'sightRefresh', 'visibilityRefresh']) {
     Hooks.on(h, r);
   }
   Hooks.on('updateToken', (_doc, change) => {
