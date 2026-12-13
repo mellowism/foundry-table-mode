@@ -55,14 +55,46 @@ export function applyHideForTemplate(template) {
   if (highlight) highlight.visible = false;
 }
 
+/**
+ * Foundry v14: Measured Templates were absorbed into Scene Regions. dnd5e 6.x
+ * places spell areas as Regions flagged with `flags.dnd5e.activity/item/origin`
+ * and visibility ALWAYS. Only those are hidden — other Regions (scene
+ * behaviors the GM built) are untouched, and players never see those anyway.
+ */
+function isTemplateRegion(region) {
+  const f = region?.document?.flags?.dnd5e;
+  return !!(f && (f.activity || f.item || f.origin));
+}
+
+export function applyHideForRegion(region) {
+  if (!region || !isTemplateRegion(region)) return;
+  if (!isThisClientTheVtt()) return;
+  if (!isHideEnabledSafe()) return;
+  region.visible = false;
+  // Region highlight meshes live in canvas.regions._highlights (internal,
+  // keyed by region id). Hide it too if we can find it; otherwise the filled
+  // coverage cells may stay visible on the TV.
+  const id = region.document?.id;
+  const hl = canvas?.regions?._highlights;
+  const mesh = hl?.get?.(id) ?? hl?.[id];
+  if (mesh && 'visible' in mesh) mesh.visible = false;
+}
+
 export function reapplyAll() {
+  // v13
   for (const t of canvas?.templates?.placeables ?? []) {
     applyHideForTemplate(t);
+  }
+  // v14
+  for (const r of canvas?.regions?.placeables ?? []) {
+    applyHideForRegion(r);
   }
 }
 
 export function onDrawMeasuredTemplate(template) { applyHideForTemplate(template); }
 export function onRefreshMeasuredTemplate(template) { applyHideForTemplate(template); }
+export function onDrawRegion(region) { applyHideForRegion(region); }
+export function onRefreshRegion(region) { applyHideForRegion(region); }
 
 export function onCanvasReady() {
   reapplyAll();

@@ -58,6 +58,8 @@ import {
 import {
   onDrawMeasuredTemplate,
   onRefreshMeasuredTemplate,
+  onDrawRegion,
+  onRefreshRegion,
   onCanvasReady as onHideTemplatesCanvasReady,
   reapplyAll as reapplyHideTemplates
 } from './hide-templates-on-vtt.js';
@@ -174,6 +176,9 @@ Hooks.on('preUpdateToken', onPreUpdateTableModeToken);
 // Measured templates — hide on VTT client (spell-targeting overlay)
 Hooks.on('drawMeasuredTemplate', onDrawMeasuredTemplate);
 Hooks.on('refreshMeasuredTemplate', onRefreshMeasuredTemplate);
+// v14: spell templates are Regions
+Hooks.on('drawRegion', onDrawRegion);
+Hooks.on('refreshRegion', onRefreshRegion);
 
 // Map note labels — force visible on the VTT client per noteLabelsMode setting
 Hooks.on('drawNote', onDrawNote);

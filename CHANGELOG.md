@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.16.0] — 2026-12-12
+
+### Changed — Foundry v14 support
+
+- **Hide templates on VTT** now also hides dnd5e 6.x spell-area Regions (`flags.dnd5e.activity/item/origin`) via the `drawRegion`/`refreshRegion` hooks, plus their highlight mesh when found. Other Regions are untouched. The v13 MeasuredTemplate path is kept.
+- Fog reset unchanged: `canvas.fog.reset()` and the scene `fog.reset` field are still valid in v14.
+- Compatibility: minimum 13, verified 14.
+
 ## [0.15.1] — 2026-05-14
 
 ### Fixed — Grid-highlight squares still visible on VTT after v0.15.0
