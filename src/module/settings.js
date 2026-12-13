@@ -10,7 +10,10 @@ export const SETTINGS = {
   EMBED_CLIP_HOST_CHROME: 'embedClipHostChrome',
   NOTE_LABELS_MODE: 'noteLabelsMode',
   PRESERVE_SELECTORS: 'preserveSelectors',
-  HIDE_TEMPLATES_ON_VTT: 'hideTemplatesOnVtt'
+  HIDE_TEMPLATES_ON_VTT: 'hideTemplatesOnVtt',
+  TV_WIDTH_MM: 'tvWidthMm',
+  SQUARE_MM: 'squareMm',
+  STOP_MUSIC_ON_SCENE: 'stopMusicOnSceneChange'
 };
 
 const DEFAULT_PRESERVE_SELECTORS = '#combat-dock';
@@ -109,6 +112,27 @@ export function registerSettings() {
     default: true, requiresReload: false
   });
 
+  game.settings.register(MODULE_ID, SETTINGS.TV_WIDTH_MM, {
+    name: game.i18n.localize('TABLE_MODE.Settings.TvWidthMm.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.TvWidthMm.Hint'),
+    scope: 'world', config: true, type: Number,
+    default: 0, requiresReload: false
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.SQUARE_MM, {
+    name: game.i18n.localize('TABLE_MODE.Settings.SquareMm.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.SquareMm.Hint'),
+    scope: 'world', config: true, type: Number,
+    default: 35, requiresReload: false
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.STOP_MUSIC_ON_SCENE, {
+    name: game.i18n.localize('TABLE_MODE.Settings.StopMusicOnScene.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.StopMusicOnScene.Hint'),
+    scope: 'world', config: true, type: Boolean,
+    default: true, requiresReload: false
+  });
+
   game.settings.register(MODULE_ID, SETTINGS.NOTE_LABELS_MODE, {
     name: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Hint'),
@@ -175,4 +199,18 @@ export function getNoteLabelsMode() {
     // Settings not registered yet (early canvasReady before ready hook).
     return NOTE_LABELS_MODES.OFF;
   }
+}
+
+/** Miniature scale: { tvWidthMm, squareMm } or null when not configured. */
+export function getMiniScale() {
+  try {
+    const tvWidthMm = Number(game.settings.get(MODULE_ID, SETTINGS.TV_WIDTH_MM)) || 0;
+    const squareMm = Number(game.settings.get(MODULE_ID, SETTINGS.SQUARE_MM)) || 0;
+    if (tvWidthMm <= 0 || squareMm <= 0) return null;
+    return { tvWidthMm, squareMm };
+  } catch { return null; }
+}
+
+export function isStopMusicOnSceneEnabled() {
+  try { return !!game.settings.get(MODULE_ID, SETTINGS.STOP_MUSIC_ON_SCENE); } catch { return false; }
 }

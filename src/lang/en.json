@@ -71,5 +71,11 @@
   "TABLE_MODE.Settings.NoteLabelsMode.Hint": "Controls when map note labels are shown on the VTT client. 'Off' = Foundry default (Alt-hover only — impractical without a keyboard). 'Always' = every visible note's label persistently shown. 'On GM hover' = only the note the GM is currently hovering on the GM laptop is labeled on the VTT — minimal clutter, matches the natural 'pointing at this place' gesture. GM client is unaffected by all three modes (Alt-hover still works there).",
   "TABLE_MODE.Settings.NoteLabelsMode.Choice.Off": "Off (Alt-hover only)",
   "TABLE_MODE.Settings.NoteLabelsMode.Choice.Always": "Always show",
-  "TABLE_MODE.Settings.NoteLabelsMode.Choice.OnGmHover": "On GM hover (only the hovered note)"
+  "TABLE_MODE.Settings.NoteLabelsMode.Choice.OnGmHover": "On GM hover (only the hovered note)",
+  "TABLE_MODE.Settings.TvWidthMm.Name": "TV screen width (mm)",
+  "TABLE_MODE.Settings.TvWidthMm.Hint": "Visible width of the table TV picture in millimetres (a 42 in. 16:9 TV is about 930). Set it to lock the viewbox to miniature scale. 0 = off (free resize).",
+  "TABLE_MODE.Settings.SquareMm.Name": "Grid square on the TV (mm)",
+  "TABLE_MODE.Settings.SquareMm.Hint": "How big one grid square should be on the TV, e.g. 35 for 35 mm miniature bases. Used together with TV screen width.",
+  "TABLE_MODE.Settings.StopMusicOnScene.Name": "Stop music on scene change",
+  "TABLE_MODE.Settings.StopMusicOnScene.Hint": "When the GM activates a scene, stop everything playing on the Music channel (e.g. combat music). Ambience (Environment) keeps playing, and the new scene's own playlist starts as usual."
 }

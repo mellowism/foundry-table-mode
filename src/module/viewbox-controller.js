@@ -1,5 +1,5 @@
 import { MODULE_ID, SOCKET_NAME, MSG } from './socket-protocol.js';
-import { getVttUserId, getAspectOverride } from './settings.js';
+import { getVttUserId, getAspectOverride, getMiniScale } from './settings.js';
 import { ViewboxOverlay } from './viewbox-overlay.js';
 
 const FLAG_KEY = 'viewbox';
@@ -18,6 +18,21 @@ function effectiveAspect() {
 }
 
 function log(...args) { console.log(`[${MODULE_ID}]`, ...args); }
+
+/** Viewbox size so one grid square = squareMm on the TV, or null if not configured. */
+function miniScaleSize(scene) {
+  const ms = getMiniScale();
+  const gridPx = scene?.grid?.size ?? canvas?.grid?.size;
+  if (!ms || !gridPx) return null;
+  const width = Math.round((ms.tvWidthMm / ms.squareMm) * gridPx);
+  return { width, height: Math.round(width / effectiveAspect()) };
+}
+
+/** Apply miniature scale to a stored/default viewbox (keeps its centre). */
+function withMiniScale(scene, data) {
+  const size = miniScaleSize(scene);
+  return size ? { ...data, ...size } : data;
+}
 
 function defaultViewbox(scene) {
   const sw = scene?.dimensions?.width ?? scene?.width ?? 4000;
@@ -63,6 +78,7 @@ async function createOverlay(initial) {
     ...initial,
     aspect: effectiveAspect(),
     editable: editing,
+    resizable: !getMiniScale(),
     onChange: async (next) => {
       await writeFlag(next);
       broadcastCurrent();
@@ -73,6 +89,19 @@ async function createOverlay(initial) {
 
 export function applyAspectNow() {
   if (overlay) overlay.setAspect(effectiveAspect());
+  applyMiniScaleNow();
+}
+
+/** Re-apply miniature scale after a settings change (or aspect change). */
+export function applyMiniScaleNow() {
+  if (!overlay || !game.user?.isGM) return;
+  const size = miniScaleSize(canvas?.scene);
+  overlay.setResizable(!size);
+  if (!size) return;
+  const cur = overlay.getState();
+  if (cur.width === size.width && cur.height === size.height) return;
+  overlay.setState(size);
+  writeFlag(overlay.getState()).then(broadcastCurrent);
 }
 
 export function isEnabled() { return editing; }
@@ -84,9 +113,10 @@ async function ensureOverlay() {
   if (!scene) return;
   if (!overlay) {
     const stored = readFlag();
-    const data = stored ?? defaultViewbox(scene);
+    const data = withMiniScale(scene, stored ?? defaultViewbox(scene));
     await createOverlay(data);
-    if (!stored) await writeFlag(data);
+    const changed = !stored || stored.width !== data.width || stored.height !== data.height;
+    if (changed) await writeFlag(data);
   }
   broadcastCurrent();
 }
@@ -154,7 +184,7 @@ export function handleClientHello(msg) {
   if (!aspect || !isFinite(aspect) || aspect <= 0) return;
   vttAspect = aspect;
   log(`VTT aspect received: ${aspect.toFixed(3)} (${payload.innerWidth}×${payload.innerHeight})`);
-  if (overlay && getAspectOverride() == null) overlay.setAspect(aspect);
+  if (overlay && getAspectOverride() == null) { overlay.setAspect(aspect); applyMiniScaleNow(); }
   // VTT (re)loaded → send it the current view right away.
   broadcastCurrent();
 }

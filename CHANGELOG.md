@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.18.0] — 2026-12-13
+
+### Added — Miniature-scale viewbox
+- New settings **TV screen width (mm)** and **Grid square on the TV (mm)** (default 35). When the TV width is set, the viewbox size is computed so one grid square on the TV equals the chosen size, and resizing is locked — you only move it. 0 = off (free resize as before).
+
+### Added — Stop music on scene change
+- New setting (default on): when the GM activates a scene, everything on the Music channel stops (e.g. combat music from a macro). Ambience keeps playing and the scene's own playlist starts as usual.
+
 ## [0.17.1] — 2026-12-13
 
 ### Fixed — Viewbox did not appear until Toggle Viewbox was pressed

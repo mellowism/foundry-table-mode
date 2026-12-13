@@ -9,8 +9,10 @@ import {
   applyAspectNow,
   onCanvasReady as onViewboxCanvasReady,
   onReady as onViewboxReady,
+  applyMiniScaleNow,
   onCanvasTeardown as onViewboxCanvasTeardown
 } from './viewbox-controller.js';
+import { onUpdateSceneAudio } from './scene-audio.js';
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
 import { handleIncomingReload } from './client-actions.js';
 import {
@@ -137,6 +139,7 @@ Hooks.on('updateSetting', (setting) => {
   if (!key.startsWith(`${MODULE_ID}.`)) return;
   const shortKey = key.slice(`${MODULE_ID}.`.length);
   if (shortKey === 'vttAspect') applyAspectNow();
+  if (shortKey === 'tvWidthMm' || shortKey === 'squareMm') applyMiniScaleNow();
   if (UI_SETTING_KEYS.has(shortKey)) applyUiCleanup();
   if (GM_CURSOR_SETTING_KEYS.has(shortKey)) onHideGmCursorSettingChange();
   if (VTT_TOKEN_HIDE_SETTING_KEYS.has(shortKey)) reapplyVttTokenHide();
@@ -187,6 +190,8 @@ Hooks.on('drawNote', onDrawNote);
 Hooks.on('refreshNote', onRefreshNote);
 // GM-side hover broadcast — drives the on-gm-hover mode
 Hooks.on('hoverNote', onHoverNote);
+
+Hooks.on('updateScene', onUpdateSceneAudio);
 
 Hooks.on('canvasReady', () => {
   onViewboxCanvasReady().catch((e) => console.error(`[${MODULE_ID}] canvasReady error`, e));

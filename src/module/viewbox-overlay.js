@@ -19,9 +19,10 @@ const PASSIVE_ALPHA = 0.45;
 export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
   interactiveChildren = true;
 
-  constructor({ x, y, width, height, aspect = DEFAULT_ASPECT, onChange, editable = false }) {
+  constructor({ x, y, width, height, aspect = DEFAULT_ASPECT, onChange, editable = false, resizable = true }) {
     super();
     this.editable = editable;
+    this.resizable = resizable;
     this.eventMode = editable ? 'static' : 'none';
     this.state = { x, y, width, height };
     this.aspect = aspect;
@@ -126,7 +127,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     this.editable = !!editable;
     this.eventMode = this.editable ? 'static' : 'none';
     this.box.eventMode = this.editable ? 'dynamic' : 'none';
-    this.resizeHandle.eventMode = this.editable ? 'dynamic' : 'none';
+    this.resizeHandle.eventMode = (this.editable && this.resizable) ? 'dynamic' : 'none';
     if (!this.editable) this.dragging = null;
     this._redraw(false);
   }
@@ -139,7 +140,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     this.container.position.set(left, top);
 
     this.label.visible = this.editable;
-    this.resizeHandle.visible = this.editable;
+    this.resizeHandle.visible = this.editable && this.resizable;
 
     if (!this.editable) {
       // Passive: thin, faint outline only — no fill, no hit area.
@@ -173,6 +174,13 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     rh.moveTo(-4, -10); rh.lineTo(-10, -10); rh.lineTo(-10, -4);
     rh.hitArea = new PIXI.Circle(0, 0, HANDLE_RADIUS);
     rh.position.set(width, height);
+  }
+
+  /** Lock/unlock resizing (miniature scale locks the size). */
+  setResizable(resizable) {
+    this.resizable = !!resizable;
+    this.resizeHandle.eventMode = (this.editable && this.resizable) ? 'dynamic' : 'none';
+    this._redraw(false);
   }
 
   setAspect(aspect) {
