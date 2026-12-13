@@ -2,6 +2,13 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.20.0] — 2026-12-13
+
+### Added — Ctrl + drag = quiet move (GM)
+- Ctrl + drag that starts on a token moves it directly: no drag ruler, no movement path, walls and movement cost ignored, no animation. Selected tokens move together. Snaps to the grid; add **Shift** to place freely.
+- Ctrl + drag on empty canvas keeps Foundry's ruler. A Ctrl + click on a token adds it to the selection.
+- Setting: *Ctrl + drag = quiet move (GM)* (default on).
+
 ## [0.19.0] — 2026-12-13
 
 ### Added — Placement rings on the TV during combat setup

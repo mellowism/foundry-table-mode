@@ -14,7 +14,8 @@ export const SETTINGS = {
   TV_WIDTH_MM: 'tvWidthMm',
   SQUARE_MM: 'squareMm',
   STOP_MUSIC_ON_SCENE: 'stopMusicOnSceneChange',
-  PLACEMENT_RINGS: 'placementRings'
+  PLACEMENT_RINGS: 'placementRings',
+  QUIET_MOVE: 'quietMove'
 };
 
 const DEFAULT_PRESERVE_SELECTORS = '#combat-dock';
@@ -141,6 +142,13 @@ export function registerSettings() {
     default: true, requiresReload: false
   });
 
+  game.settings.register(MODULE_ID, SETTINGS.QUIET_MOVE, {
+    name: game.i18n.localize('TABLE_MODE.Settings.QuietMove.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.QuietMove.Hint'),
+    scope: 'world', config: true, type: Boolean,
+    default: true, requiresReload: false
+  });
+
   game.settings.register(MODULE_ID, SETTINGS.NOTE_LABELS_MODE, {
     name: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Hint'),
@@ -225,4 +233,8 @@ export function isStopMusicOnSceneEnabled() {
 
 export function isPlacementRingsEnabled() {
   return !!game.settings.get(MODULE_ID, SETTINGS.PLACEMENT_RINGS);
+}
+
+export function isQuietMoveEnabled() {
+  return !!game.settings.get(MODULE_ID, SETTINGS.QUIET_MOVE);
 }

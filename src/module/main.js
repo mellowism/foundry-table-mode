@@ -16,6 +16,8 @@ import { onUpdateSceneAudio } from './scene-audio.js';
 import { registerPlacementRingHooks, refreshPlacementRings } from './placement-rings.js';
 
 registerPlacementRingHooks();
+import { registerQuietMove } from './quiet-move.js';
+registerQuietMove();
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
 import { handleIncomingReload } from './client-actions.js';
 import {
