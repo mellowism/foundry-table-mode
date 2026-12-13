@@ -2,6 +2,11 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.21.0] — 2026-12-13
+
+### Added — "Show rings now" toggle
+- `game.modules.get("foundry-table-mode").api.toggleRings()` (use in a macro) turns placement rings on the TV on/off at any time: mid-combat (all combatants) or outside combat (all visible actor tokens). Stays on until toggled off.
+
 ## [0.20.0] — 2026-12-13
 
 ### Added — Ctrl + drag = quiet move (GM)

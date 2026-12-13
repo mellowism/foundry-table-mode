@@ -82,5 +82,7 @@
   "TABLE_MODE.Settings.PlacementRings.Name": "Placement rings on the TV during combat setup",
   "TABLE_MODE.Settings.PlacementRings.Hint": "After a combat is created but before Begin Combat, the TV shows a faint ring under every visible combatant (red = hostile, blue = friendly) so miniatures can be placed. The rings disappear when the combat starts.",
   "TABLE_MODE.Settings.QuietMove.Name": "Ctrl + drag = quiet move (GM)",
-  "TABLE_MODE.Settings.QuietMove.Hint": "Ctrl + drag starting on a token moves it (and other selected tokens) directly: no ruler, no movement path, no walls or cost, no animation. Snaps to the grid; add Shift to place freely. Ctrl + drag on empty canvas still measures."
+  "TABLE_MODE.Settings.QuietMove.Hint": "Ctrl + drag starting on a token moves it (and other selected tokens) directly: no ruler, no movement path, no walls or cost, no animation. Snaps to the grid; add Shift to place freely. Ctrl + drag on empty canvas still measures.",
+  "TABLE_MODE.Notifications.RingsOn": "Table Mode: placement rings ON (TV).",
+  "TABLE_MODE.Notifications.RingsOff": "Table Mode: placement rings OFF."
 }

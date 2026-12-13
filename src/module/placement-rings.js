@@ -1,5 +1,5 @@
 import { MODULE_ID } from './socket-protocol.js';
-import { getVttUserId, isPlacementRingsEnabled } from './settings.js';
+import { getVttUserId, isPlacementRingsEnabled, isRingsForced, SETTINGS } from './settings.js';
 
 /**
  * Placement rings — VTT client only.
@@ -9,6 +9,9 @@ import { getVttUserId, isPlacementRingsEnabled } from './settings.js';
  * visible combatant token so the GM can put the physical miniatures in the
  * right place. Red = hostile, blue = friendly, yellow = neutral.
  * The rings vanish as soon as the combat starts or ends.
+ *
+ * "Show rings now" (macro / API toggle): rings stay on at any time — mid-combat
+ * (all combatants) or outside combat (all visible actor tokens) — until toggled off.
  */
 
 const COLORS = { [-1]: 0xff5a3c, 0: 0xffd54f, 1: 0x4fc3f7 };
@@ -49,14 +52,25 @@ function draw() {
   if (!g) return;
   g.clear();
 
-  let enabled = true;
+  let enabled = true, forced = false;
   try { enabled = isPlacementRingsEnabled(); } catch (_) {}
-  const combat = enabled ? setupCombat() : null;
-  if (!combat) return;
+  try { forced = isRingsForced(); } catch (_) {}
+
+  let docs = [];
+  const setup = enabled ? setupCombat() : null;
+  if (setup) {
+    docs = setup.combatants.map(c => c.token ?? canvas.scene?.tokens?.get(c.tokenId));
+  } else if (forced) {
+    const combat = game.combats?.viewed ?? game.combat;
+    const onScene = combat && (combat.scene?.id ?? combat.scene) === canvas.scene?.id;
+    docs = onScene
+      ? combat.combatants.map(c => c.token ?? canvas.scene?.tokens?.get(c.tokenId))
+      : (canvas.scene?.tokens?.contents ?? []).filter(d => d.actor && !d.getFlag?.(MODULE_ID, 'partyMarker') && !d.getFlag?.(MODULE_ID, 'fogBrush'));
+  }
+  if (!docs.length) return;
 
   const grid = canvas.grid?.size ?? canvas.dimensions?.size ?? 100;
-  for (const c of combat.combatants) {
-    const doc = c.token ?? canvas.scene?.tokens?.get(c.tokenId);
+  for (const doc of docs) {
     if (!doc || doc.hidden) continue;
     const w = (doc.width ?? 1) * grid;
     const h = (doc.height ?? 1) * grid;
@@ -86,7 +100,8 @@ export function onCanvasTeardownRings() {
 export function registerPlacementRingHooks() {
   const r = () => refreshPlacementRings();
   for (const h of ['canvasReady', 'createCombat', 'updateCombat', 'deleteCombat',
-                   'combatStart', 'createCombatant', 'updateCombatant', 'deleteCombatant']) {
+                   'combatStart', 'createCombatant', 'updateCombatant', 'deleteCombatant',
+                   'createToken', 'deleteToken']) {
     Hooks.on(h, r);
   }
   Hooks.on('updateToken', (_doc, change) => {
@@ -94,4 +109,13 @@ export function registerPlacementRingHooks() {
   });
   Hooks.on('canvasTearDown', onCanvasTeardownRings);
   console.log(`[${MODULE_ID}] placement rings ready`);
+}
+
+/** GM: toggle "show rings now". Returns the new state. */
+export async function toggleRingsNow(force) {
+  if (!game.user?.isGM) return null;
+  const next = typeof force === 'boolean' ? force : !isRingsForced();
+  await game.settings.set(MODULE_ID, SETTINGS.RINGS_FORCED, next);
+  ui.notifications.info(game.i18n.localize(next ? 'TABLE_MODE.Notifications.RingsOn' : 'TABLE_MODE.Notifications.RingsOff'));
+  return next;
 }

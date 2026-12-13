@@ -13,7 +13,7 @@ import {
   onCanvasTeardown as onViewboxCanvasTeardown
 } from './viewbox-controller.js';
 import { onUpdateSceneAudio } from './scene-audio.js';
-import { registerPlacementRingHooks, refreshPlacementRings } from './placement-rings.js';
+import { registerPlacementRingHooks, refreshPlacementRings, toggleRingsNow } from './placement-rings.js';
 
 registerPlacementRingHooks();
 import { registerQuietMove } from './quiet-move.js';
@@ -86,6 +86,8 @@ Hooks.once('init', () => {
 });
 
 Hooks.once('ready', () => {
+  const mod = game.modules.get(MODULE_ID);
+  if (mod) mod.api = { ...(mod.api ?? {}), toggleRings: toggleRingsNow };
   onViewboxReady().catch((e) => console.error(`[${MODULE_ID}] viewbox ready error`, e));
   registerSettings();
   registerFogBrushSettings();
@@ -145,7 +147,7 @@ Hooks.on('updateSetting', (setting) => {
   const shortKey = key.slice(`${MODULE_ID}.`.length);
   if (shortKey === 'vttAspect') applyAspectNow();
   if (shortKey === 'tvWidthMm' || shortKey === 'squareMm') applyMiniScaleNow();
-  if (shortKey === 'placementRings' || shortKey === 'vttUserId') refreshPlacementRings();
+  if (shortKey === 'placementRings' || shortKey === 'placementRingsForced' || shortKey === 'vttUserId') refreshPlacementRings();
   if (UI_SETTING_KEYS.has(shortKey)) applyUiCleanup();
   if (GM_CURSOR_SETTING_KEYS.has(shortKey)) onHideGmCursorSettingChange();
   if (VTT_TOKEN_HIDE_SETTING_KEYS.has(shortKey)) reapplyVttTokenHide();

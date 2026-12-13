@@ -15,7 +15,8 @@ export const SETTINGS = {
   SQUARE_MM: 'squareMm',
   STOP_MUSIC_ON_SCENE: 'stopMusicOnSceneChange',
   PLACEMENT_RINGS: 'placementRings',
-  QUIET_MOVE: 'quietMove'
+  QUIET_MOVE: 'quietMove',
+  RINGS_FORCED: 'placementRingsForced'
 };
 
 const DEFAULT_PRESERVE_SELECTORS = '#combat-dock';
@@ -149,6 +150,11 @@ export function registerSettings() {
     default: true, requiresReload: false
   });
 
+  // Hidden: toggled by macro / API. World scope so the VTT client sees it.
+  game.settings.register(MODULE_ID, SETTINGS.RINGS_FORCED, {
+    scope: 'world', config: false, type: Boolean, default: false
+  });
+
   game.settings.register(MODULE_ID, SETTINGS.NOTE_LABELS_MODE, {
     name: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Hint'),
@@ -237,4 +243,8 @@ export function isPlacementRingsEnabled() {
 
 export function isQuietMoveEnabled() {
   return !!game.settings.get(MODULE_ID, SETTINGS.QUIET_MOVE);
+}
+
+export function isRingsForced() {
+  return !!game.settings.get(MODULE_ID, SETTINGS.RINGS_FORCED);
 }
