@@ -1,0 +1,97 @@
+import { MODULE_ID } from './socket-protocol.js';
+import { getVttUserId, isPlacementRingsEnabled } from './settings.js';
+
+/**
+ * Placement rings — VTT client only.
+ *
+ * While a combat on this scene exists but has NOT started (round 0, i.e. after
+ * "Kamp starter" and before "Begin Combat"), draw a faint ring under every
+ * visible combatant token so the GM can put the physical miniatures in the
+ * right place. Red = hostile, blue = friendly, yellow = neutral.
+ * The rings vanish as soon as the combat starts or ends.
+ */
+
+const COLORS = { [-1]: 0xff5a3c, 0: 0xffd54f, 1: 0x4fc3f7 };
+const RING_ALPHA = 0.7;
+const FILL_ALPHA = 0.08;
+
+let layer = null;
+let pending = false;
+
+function isVtt() {
+  try { return game.user?.id && game.user.id === getVttUserId(); } catch (_) { return false; }
+}
+
+function setupCombat() {
+  const combat = game.combats?.viewed ?? game.combat;
+  if (!combat) return null;
+  if (combat.started) return null;                       // round ≥ 1 → no rings
+  const sceneId = combat.scene?.id ?? combat.scene;
+  if (sceneId && sceneId !== canvas?.scene?.id) return null;
+  return combat;
+}
+
+function ensureLayer() {
+  if (layer && !layer.destroyed) return layer;
+  const parent = canvas?.interface ?? canvas?.stage;
+  if (!parent) return null;
+  layer = new PIXI.Graphics();
+  layer.eventMode = 'none';
+  layer.zIndex = 1000;
+  parent.addChild(layer);
+  return layer;
+}
+
+function draw() {
+  pending = false;
+  if (!isVtt() || !canvas?.ready) return;
+  const g = ensureLayer();
+  if (!g) return;
+  g.clear();
+
+  let enabled = true;
+  try { enabled = isPlacementRingsEnabled(); } catch (_) {}
+  const combat = enabled ? setupCombat() : null;
+  if (!combat) return;
+
+  const grid = canvas.grid?.size ?? canvas.dimensions?.size ?? 100;
+  for (const c of combat.combatants) {
+    const doc = c.token ?? canvas.scene?.tokens?.get(c.tokenId);
+    if (!doc || doc.hidden) continue;
+    const w = (doc.width ?? 1) * grid;
+    const h = (doc.height ?? 1) * grid;
+    const cx = doc.x + w / 2;
+    const cy = doc.y + h / 2;
+    const r = Math.min(w, h) / 2 * 0.9;
+    const color = COLORS[doc.disposition] ?? COLORS[0];
+    g.lineStyle(Math.max(3, grid * 0.06), color, RING_ALPHA);
+    g.beginFill(color, FILL_ALPHA);
+    g.drawCircle(cx, cy, r);
+    g.endFill();
+  }
+}
+
+/** Coalesce many hook calls into one redraw per frame. */
+export function refreshPlacementRings() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(draw);
+}
+
+export function onCanvasTeardownRings() {
+  try { layer?.destroy(); } catch (_) {}
+  layer = null;
+}
+
+export function registerPlacementRingHooks() {
+  const r = () => refreshPlacementRings();
+  for (const h of ['canvasReady', 'createCombat', 'updateCombat', 'deleteCombat',
+                   'combatStart', 'createCombatant', 'updateCombatant', 'deleteCombatant']) {
+    Hooks.on(h, r);
+  }
+  Hooks.on('updateToken', (_doc, change) => {
+    if (['x', 'y', 'hidden', 'width', 'height', 'disposition'].some(k => k in (change ?? {}))) r();
+  });
+  Hooks.on('canvasTearDown', onCanvasTeardownRings);
+  console.log(`[${MODULE_ID}] placement rings ready`);
+}

@@ -13,7 +13,8 @@ export const SETTINGS = {
   HIDE_TEMPLATES_ON_VTT: 'hideTemplatesOnVtt',
   TV_WIDTH_MM: 'tvWidthMm',
   SQUARE_MM: 'squareMm',
-  STOP_MUSIC_ON_SCENE: 'stopMusicOnSceneChange'
+  STOP_MUSIC_ON_SCENE: 'stopMusicOnSceneChange',
+  PLACEMENT_RINGS: 'placementRings'
 };
 
 const DEFAULT_PRESERVE_SELECTORS = '#combat-dock';
@@ -133,6 +134,13 @@ export function registerSettings() {
     default: true, requiresReload: false
   });
 
+  game.settings.register(MODULE_ID, SETTINGS.PLACEMENT_RINGS, {
+    name: game.i18n.localize('TABLE_MODE.Settings.PlacementRings.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.PlacementRings.Hint'),
+    scope: 'world', config: true, type: Boolean,
+    default: true, requiresReload: false
+  });
+
   game.settings.register(MODULE_ID, SETTINGS.NOTE_LABELS_MODE, {
     name: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Hint'),
@@ -213,4 +221,8 @@ export function getMiniScale() {
 
 export function isStopMusicOnSceneEnabled() {
   try { return !!game.settings.get(MODULE_ID, SETTINGS.STOP_MUSIC_ON_SCENE); } catch { return false; }
+}
+
+export function isPlacementRingsEnabled() {
+  return !!game.settings.get(MODULE_ID, SETTINGS.PLACEMENT_RINGS);
 }

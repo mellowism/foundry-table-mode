@@ -2,6 +2,13 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.19.0] — 2026-12-13
+
+### Added — Placement rings on the TV during combat setup
+- After a combat exists on the scene but before **Begin Combat** (round 0), the VTT shows a faint ring under every visible combatant: **red = hostile**, **blue = friendly**, yellow = neutral. Place the miniatures in the rings; drag a PC token onto its mini and the blue ring follows live.
+- The rings disappear the moment the combat starts (or is deleted). Tokens themselves stay hidden on the TV.
+- Setting: *Placement rings on the TV during combat setup* (default on).
+
 ## [0.18.1] — 2026-12-13
 
 ### Changed — Miniature scale is the default, not a lock

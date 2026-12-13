@@ -78,5 +78,7 @@
   "TABLE_MODE.Settings.SquareMm.Hint": "How big one grid square should be on the TV, e.g. 35 for 35 mm miniature bases. Used together with TV screen width.",
   "TABLE_MODE.Settings.StopMusicOnScene.Name": "Stop music on scene change",
   "TABLE_MODE.Settings.StopMusicOnScene.Hint": "When the GM activates a scene, stop everything playing on the Music channel (e.g. combat music). Ambience (Environment) keeps playing, and the new scene's own playlist starts as usual.",
-  "TABLE_MODE.Notifications.MiniScaleNotSet": "Table Mode: set 'TV screen width (mm)' in the module settings to use miniature scale."
+  "TABLE_MODE.Notifications.MiniScaleNotSet": "Table Mode: set 'TV screen width (mm)' in the module settings to use miniature scale.",
+  "TABLE_MODE.Settings.PlacementRings.Name": "Placement rings on the TV during combat setup",
+  "TABLE_MODE.Settings.PlacementRings.Hint": "After a combat is created but before Begin Combat, the TV shows a faint ring under every visible combatant (red = hostile, blue = friendly) so miniatures can be placed. The rings disappear when the combat starts."
 }
