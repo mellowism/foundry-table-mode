@@ -7,16 +7,22 @@ const LABEL = 'VTT Viewbox';
 const MIN_SIZE = 200;
 const DEFAULT_ASPECT = 16 / 9;
 
+const PASSIVE_WIDTH = 3;
+const PASSIVE_ALPHA = 0.45;
+
 /**
  * CanvasLayer with a single GM-owned viewbox.
- * Left-click-drag the box → move. Left-click-drag the bottom-right handle → resize (aspect-locked).
+ * Two modes:
+ *   - passive (default): thin faint outline, click-through, no label/handle.
+ *   - editable: full frame + label + resize handle. Drag box → move, drag handle → resize.
  */
 export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
   interactiveChildren = true;
 
-  constructor({ x, y, width, height, aspect = DEFAULT_ASPECT, onChange }) {
+  constructor({ x, y, width, height, aspect = DEFAULT_ASPECT, onChange, editable = false }) {
     super();
-    this.eventMode = 'static';
+    this.editable = editable;
+    this.eventMode = editable ? 'static' : 'none';
     this.state = { x, y, width, height };
     this.aspect = aspect;
     this.onChange = onChange ?? (() => {});
@@ -28,7 +34,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
 
     // Box — left-click-drag anywhere inside to move
     this.box = new PIXI.Graphics();
-    this.box.eventMode = 'dynamic';
+    this.box.eventMode = editable ? 'dynamic' : 'none';
     this.box.cursor = 'move';
     this.container.addChild(this.box);
     this._bindDrag(this.box, 'move');
@@ -47,7 +53,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
 
     // Resize handle
     this.resizeHandle = new PIXI.Graphics();
-    this.resizeHandle.eventMode = 'dynamic';
+    this.resizeHandle.eventMode = editable ? 'dynamic' : 'none';
     this.resizeHandle.cursor = 'nwse-resize';
     this.container.addChild(this.resizeHandle);
     this._bindDrag(this.resizeHandle, 'resize');
@@ -115,12 +121,35 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     this.onChange({ ...this.state });
   }
 
+  /** Switch between passive (view-only outline) and editable (move/resize). */
+  setEditable(editable) {
+    this.editable = !!editable;
+    this.eventMode = this.editable ? 'static' : 'none';
+    this.box.eventMode = this.editable ? 'dynamic' : 'none';
+    this.resizeHandle.eventMode = this.editable ? 'dynamic' : 'none';
+    if (!this.editable) this.dragging = null;
+    this._redraw(false);
+  }
+
   _redraw(active = false) {
     const { x, y, width, height } = this.state;
     const color = active ? COLOR_ACTIVE : COLOR;
     const left = x - width / 2;
     const top = y - height / 2;
     this.container.position.set(left, top);
+
+    this.label.visible = this.editable;
+    this.resizeHandle.visible = this.editable;
+
+    if (!this.editable) {
+      // Passive: thin, faint outline only — no fill, no hit area.
+      this.box.clear();
+      this.box.lineStyle(PASSIVE_WIDTH, COLOR, PASSIVE_ALPHA);
+      this.box.drawRect(0, 0, width, height);
+      this.box.hitArea = null;
+      this.resizeHandle.clear();
+      return;
+    }
 
     this.box.clear();
     this.box.lineStyle(BORDER_WIDTH, color, 0.95);

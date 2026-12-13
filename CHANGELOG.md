@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.17.0] — 2026-12-13
+
+### Changed — Viewbox is always on (passive) and the toggle means "edit"
+
+- The GM always sees the viewbox as a thin, faint, click-through outline. No label, no handle, no fill.
+- The VTT jumps to the scene's saved viewbox on every scene load, and when the TV browser (re)loads.
+- **Toggle Viewbox** now switches **edit mode** (full frame, label, move + resize). Toggling off returns to the passive outline; the VTT keeps its view.
+
 ## [0.16.0] — 2026-12-12
 
 ### Changed — Foundry v14 support

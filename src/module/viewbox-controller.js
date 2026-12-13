@@ -6,7 +6,9 @@ const FLAG_KEY = 'viewbox';
 const FALLBACK_ASPECT = 16 / 9;
 
 let overlay = null;
-let enabled = false;
+// The viewbox is always present for the GM (passive outline) and the VTT always
+// follows it. `editing` = the toolbar toggle: full frame with move/resize.
+let editing = false;
 let vttAspect = FALLBACK_ASPECT;
 
 function effectiveAspect() {
@@ -53,16 +55,11 @@ function broadcastCurrent() {
   });
 }
 
-function broadcastClear() {
-  const targetUserId = getVttUserId();
-  if (!targetUserId) return;
-  emit(MSG.VIEWBOX_CLEAR, { targetUserId });
-}
-
 async function createOverlay(initial) {
   overlay = new ViewboxOverlay({
     ...initial,
     aspect: effectiveAspect(),
+    editable: editing,
     onChange: async (next) => {
       await writeFlag(next);
       broadcastCurrent();
@@ -75,37 +72,39 @@ export function applyAspectNow() {
   if (overlay) overlay.setAspect(effectiveAspect());
 }
 
-export function isEnabled() { return enabled; }
+export function isEnabled() { return editing; }
 
-export async function enableViewbox() {
-  if (enabled) return;
+/** Create the (passive) overlay for the current scene if missing, and push it to the VTT. */
+async function ensureOverlay() {
   if (!canvas?.ready || !game.user.isGM) return;
   const scene = canvas.scene;
   if (!scene) return;
-
-  const stored = readFlag();
-  const data = stored ?? defaultViewbox(scene);
-  await createOverlay(data);
-  enabled = true;
-  if (!stored) await writeFlag(data);
+  if (!overlay) {
+    const stored = readFlag();
+    const data = stored ?? defaultViewbox(scene);
+    await createOverlay(data);
+    if (!stored) await writeFlag(data);
+  }
   broadcastCurrent();
-  log('Viewbox enabled', data);
 }
 
+/** Toolbar ON → edit mode (move/resize). */
+export async function enableViewbox() {
+  editing = true;
+  await ensureOverlay();
+  overlay?.setEditable(true);
+  log('Viewbox edit mode on');
+}
+
+/** Toolbar OFF → back to passive outline. The VTT keeps following it. */
 export function disableViewbox() {
-  if (!enabled) return;
-  if (overlay) {
-    canvas.stage.removeChild(overlay);
-    overlay.destroy();
-    overlay = null;
-  }
-  enabled = false;
-  broadcastClear();
-  log('Viewbox disabled');
+  editing = false;
+  overlay?.setEditable(false);
+  log('Viewbox edit mode off (passive)');
 }
 
 export async function toggleViewbox() {
-  if (enabled) disableViewbox();
+  if (editing) disableViewbox();
   else await enableViewbox();
 }
 
@@ -118,16 +117,14 @@ export function onCanvasTeardown() {
   overlay = null;
 }
 
+/** Every scene load: GM gets the passive outline, VTT jumps to the saved view. */
 export async function onCanvasReady() {
-  if (!enabled) return;
-  if (!game.user.isGM) return;
-  const scene = canvas.scene;
-  if (!scene) return;
-  const stored = readFlag();
-  const data = stored ?? defaultViewbox(scene);
-  await createOverlay(data);
-  if (!stored) await writeFlag(data);
-  broadcastCurrent();
+  if (!game.user.isGM) {
+    // VTT may finish loading the scene after the GM broadcast → ask again.
+    if (game.user.id === getVttUserId()) announceClientAspect();
+    return;
+  }
+  await ensureOverlay();
 }
 
 /** VTT client sends its window aspect on ready. GM stores it for viewbox sizing. */
@@ -150,6 +147,8 @@ export function handleClientHello(msg) {
   vttAspect = aspect;
   log(`VTT aspect received: ${aspect.toFixed(3)} (${payload.innerWidth}×${payload.innerHeight})`);
   if (overlay && getAspectOverride() == null) overlay.setAspect(aspect);
+  // VTT (re)loaded → send it the current view right away.
+  broadcastCurrent();
 }
 
 /** VTT-side: apply incoming viewbox as pan+scale. Uses MAX scale so viewbox fills screen. */
