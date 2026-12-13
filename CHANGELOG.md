@@ -2,6 +2,13 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.18.1] — 2026-12-13
+
+### Changed — Miniature scale is the default, not a lock
+- New and untouched viewboxes start at miniature scale (and follow changes to the TV/square settings).
+- In edit mode you can resize freely again (e.g. overview maps). A hand resize is remembered per scene.
+- **Double-click the viewbox** in edit mode to snap back to miniature scale.
+
 ## [0.18.0] — 2026-12-13
 
 ### Added — Miniature-scale viewbox

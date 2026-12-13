@@ -73,9 +73,10 @@
   "TABLE_MODE.Settings.NoteLabelsMode.Choice.Always": "Always show",
   "TABLE_MODE.Settings.NoteLabelsMode.Choice.OnGmHover": "On GM hover (only the hovered note)",
   "TABLE_MODE.Settings.TvWidthMm.Name": "TV screen width (mm)",
-  "TABLE_MODE.Settings.TvWidthMm.Hint": "Visible width of the table TV picture in millimetres (a 42 in. 16:9 TV is about 930). Set it to lock the viewbox to miniature scale. 0 = off (free resize).",
+  "TABLE_MODE.Settings.TvWidthMm.Hint": "Visible width of the table TV picture in millimetres (a 42 in. 16:9 TV is about 930). New viewboxes start at miniature scale; you can still resize in edit mode, and double-click the viewbox to snap back. 0 = off.",
   "TABLE_MODE.Settings.SquareMm.Name": "Grid square on the TV (mm)",
   "TABLE_MODE.Settings.SquareMm.Hint": "How big one grid square should be on the TV, e.g. 35 for 35 mm miniature bases. Used together with TV screen width.",
   "TABLE_MODE.Settings.StopMusicOnScene.Name": "Stop music on scene change",
-  "TABLE_MODE.Settings.StopMusicOnScene.Hint": "When the GM activates a scene, stop everything playing on the Music channel (e.g. combat music). Ambience (Environment) keeps playing, and the new scene's own playlist starts as usual."
+  "TABLE_MODE.Settings.StopMusicOnScene.Hint": "When the GM activates a scene, stop everything playing on the Music channel (e.g. combat music). Ambience (Environment) keeps playing, and the new scene's own playlist starts as usual.",
+  "TABLE_MODE.Notifications.MiniScaleNotSet": "Table Mode: set 'TV screen width (mm)' in the module settings to use miniature scale."
 }

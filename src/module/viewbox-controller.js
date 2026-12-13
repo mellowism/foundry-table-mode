@@ -28,11 +28,15 @@ function miniScaleSize(scene) {
   return { width, height: Math.round(width / effectiveAspect()) };
 }
 
-/** Apply miniature scale to a stored/default viewbox (keeps its centre). */
+/** Apply miniature scale to a viewbox unless the GM resized it by hand (keeps its centre). */
 function withMiniScale(scene, data) {
+  if (data?.custom) return data;
   const size = miniScaleSize(scene);
   return size ? { ...data, ...size } : data;
 }
+
+/** Only the geometry — never pass `custom` into the overlay state. */
+function geom({ x, y, width, height }) { return { x, y, width, height }; }
 
 function defaultViewbox(scene) {
   const sw = scene?.dimensions?.width ?? scene?.width ?? 4000;
@@ -76,13 +80,16 @@ function broadcastCurrent() {
 async function createOverlay(initial) {
   overlay = new ViewboxOverlay({
     ...initial,
+    ...geom(initial),
     aspect: effectiveAspect(),
     editable: editing,
-    resizable: !getMiniScale(),
-    onChange: async (next) => {
-      await writeFlag(next);
+    onChange: async (next, kind) => {
+      // A hand resize makes the size "custom" (no longer follows miniature scale).
+      const custom = kind === 'resize' ? true : !!readFlag()?.custom;
+      await writeFlag({ ...geom(next), custom });
       broadcastCurrent();
-    }
+    },
+    onReset: () => resetToMiniScale()
   });
   canvas.stage.addChild(overlay);
 }
@@ -92,16 +99,29 @@ export function applyAspectNow() {
   applyMiniScaleNow();
 }
 
-/** Re-apply miniature scale after a settings change (or aspect change). */
+/** Re-apply miniature scale after a settings change (or aspect change), unless custom. */
 export function applyMiniScaleNow() {
   if (!overlay || !game.user?.isGM) return;
+  if (readFlag()?.custom) return;
   const size = miniScaleSize(canvas?.scene);
-  overlay.setResizable(!size);
   if (!size) return;
   const cur = overlay.getState();
   if (cur.width === size.width && cur.height === size.height) return;
   overlay.setState(size);
-  writeFlag(overlay.getState()).then(broadcastCurrent);
+  writeFlag({ ...overlay.getState(), custom: false }).then(broadcastCurrent);
+}
+
+/** Double-click in edit mode → back to miniature scale (keeps the centre). */
+async function resetToMiniScale() {
+  if (!overlay) return;
+  const size = miniScaleSize(canvas?.scene);
+  if (!size) {
+    ui.notifications.info(game.i18n.localize('TABLE_MODE.Notifications.MiniScaleNotSet'));
+    return;
+  }
+  overlay.setState(size);
+  await writeFlag({ ...overlay.getState(), custom: false });
+  broadcastCurrent();
 }
 
 export function isEnabled() { return editing; }
@@ -116,7 +136,7 @@ async function ensureOverlay() {
     const data = withMiniScale(scene, stored ?? defaultViewbox(scene));
     await createOverlay(data);
     const changed = !stored || stored.width !== data.width || stored.height !== data.height;
-    if (changed) await writeFlag(data);
+    if (changed) await writeFlag({ ...geom(data), custom: !!data.custom });
   }
   broadcastCurrent();
 }
