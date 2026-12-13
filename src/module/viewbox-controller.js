@@ -12,7 +12,9 @@ let editing = false;
 let vttAspect = FALLBACK_ASPECT;
 
 function effectiveAspect() {
-  return getAspectOverride() ?? vttAspect ?? FALLBACK_ASPECT;
+  let override = null;
+  try { override = getAspectOverride(); } catch (_) { /* settings not ready yet */ }
+  return override ?? vttAspect ?? FALLBACK_ASPECT;
 }
 
 function log(...args) { console.log(`[${MODULE_ID}]`, ...args); }
@@ -46,7 +48,8 @@ function emit(type, payload) {
 
 function broadcastCurrent() {
   if (!overlay) return;
-  const targetUserId = getVttUserId();
+  let targetUserId;
+  try { targetUserId = getVttUserId(); } catch (_) { return; } // settings not ready yet
   if (!targetUserId) return;
   emit(MSG.VIEWBOX_UPDATE, {
     sceneId: canvas?.scene?.id ?? null,
@@ -76,7 +79,7 @@ export function isEnabled() { return editing; }
 
 /** Create the (passive) overlay for the current scene if missing, and push it to the VTT. */
 async function ensureOverlay() {
-  if (!canvas?.ready || !game.user.isGM) return;
+  if (!game.user?.isGM || !canvas?.stage) return;
   const scene = canvas.scene;
   if (!scene) return;
   if (!overlay) {
@@ -115,6 +118,11 @@ export function onCanvasTeardown() {
     overlay.destroy();
   } catch (_) {}
   overlay = null;
+}
+
+/** World `ready`: first canvasReady runs before settings are readable — catch up here. */
+export async function onReady() {
+  if (game.user?.isGM) await ensureOverlay();
 }
 
 /** Every scene load: GM gets the passive outline, VTT jumps to the saved view. */

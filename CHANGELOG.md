@@ -2,6 +2,12 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.17.1] — 2026-12-13
+
+### Fixed — Viewbox did not appear until Toggle Viewbox was pressed
+
+On world load the first `canvasReady` fires before `ready`, when `canvas.ready` / settings are not usable yet, so the passive viewbox was never created or broadcast. The overlay now ignores `canvas.ready`, and a `ready` catch-up creates it and pushes it to the VTT.
+
 ## [0.17.0] — 2026-12-13
 
 ### Changed — Viewbox is always on (passive) and the toggle means "edit"

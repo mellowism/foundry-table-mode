@@ -8,6 +8,7 @@ import {
   announceClientAspect,
   applyAspectNow,
   onCanvasReady as onViewboxCanvasReady,
+  onReady as onViewboxReady,
   onCanvasTeardown as onViewboxCanvasTeardown
 } from './viewbox-controller.js';
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
@@ -78,6 +79,7 @@ Hooks.once('init', () => {
 });
 
 Hooks.once('ready', () => {
+  onViewboxReady().catch((e) => console.error(`[${MODULE_ID}] viewbox ready error`, e));
   registerSettings();
   registerFogBrushSettings();
   migrateActorsToFolder().catch((e) => console.warn(`[${MODULE_ID}] migrateActorsToFolder`, e));
