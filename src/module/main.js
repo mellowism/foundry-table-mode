@@ -17,6 +17,7 @@ import { registerPlacementRingHooks, refreshPlacementRings, toggleRingsNow } fro
 
 registerPlacementRingHooks();
 import { registerQuietMove } from './quiet-move.js';
+import { tvVolumeApi, applyTvVolume } from './tv-volume.js';
 registerQuietMove();
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
 import { handleIncomingReload } from './client-actions.js';
@@ -87,7 +88,7 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', () => {
   const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = { ...(mod.api ?? {}), toggleRings: toggleRingsNow };
+  if (mod) mod.api = { ...(mod.api ?? {}), toggleRings: toggleRingsNow, tvVolume: tvVolumeApi };
   onViewboxReady().catch((e) => console.error(`[${MODULE_ID}] viewbox ready error`, e));
   registerSettings();
   registerFogBrushSettings();
@@ -139,6 +140,7 @@ Hooks.once('ready', () => {
   reapplyVttTokenHide();
   reapplyAllNoteLabels();
   reapplyHideTemplates();
+  applyTvVolume().catch((e) => console.error(`[${MODULE_ID}] tvVolume ready error`, e));
 });
 
 Hooks.on('updateSetting', (setting) => {
@@ -148,6 +150,7 @@ Hooks.on('updateSetting', (setting) => {
   if (shortKey === 'vttAspect') applyAspectNow();
   if (shortKey === 'tvWidthMm' || shortKey === 'squareMm') applyMiniScaleNow();
   if (shortKey === 'placementRings' || shortKey === 'placementRingsForced' || shortKey === 'vttUserId') refreshPlacementRings();
+  if (shortKey === 'tvVolume' || shortKey === 'vttUserId') applyTvVolume();
   if (UI_SETTING_KEYS.has(shortKey)) applyUiCleanup();
   if (GM_CURSOR_SETTING_KEYS.has(shortKey)) onHideGmCursorSettingChange();
   if (VTT_TOKEN_HIDE_SETTING_KEYS.has(shortKey)) reapplyVttTokenHide();

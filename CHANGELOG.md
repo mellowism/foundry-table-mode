@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.22.0] — 2026-12-14
+
+### Added — TV volume (FR8a)
+- The GM can now set the **TV's own volume** (music, ambience, interface), separate from the GM's. Foundry's volume settings are per client, so the GM's sliders and Material Deck volume dials only ever changed the GM's speakers.
+- API (GM): `game.modules.get("foundry-table-mode").api.tvVolume` — `get(type)`, `set(type, 0..1)`, `nudge(type, delta)`, `toggleMute(type)`, `label(type)`. Types: `music`, `environment`, `interface`. Values are slider positions (0..1), same scale as Foundry's own sliders.
+- Made for Stream Deck + dials via Material Deck **Custom Actions** (On Dial: `nudge(type, ticks * 0.02)`; On Press: `toggleMute(type)`). Writes are debounced, so a fast-turning dial saves once.
+- The VTT client applies the volumes on load and on every change. Volume types the GM never touched are left alone.
+
 ## [0.21.1] — 2026-12-13
 
 ### Fixed — Placement rings respect fog of war

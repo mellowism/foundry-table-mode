@@ -16,7 +16,8 @@ export const SETTINGS = {
   STOP_MUSIC_ON_SCENE: 'stopMusicOnSceneChange',
   PLACEMENT_RINGS: 'placementRings',
   QUIET_MOVE: 'quietMove',
-  RINGS_FORCED: 'placementRingsForced'
+  RINGS_FORCED: 'placementRingsForced',
+  TV_VOLUME: 'tvVolume'
 };
 
 const DEFAULT_PRESERVE_SELECTORS = '#combat-dock';
@@ -153,6 +154,11 @@ export function registerSettings() {
   // Hidden: toggled by macro / API. World scope so the VTT client sees it.
   game.settings.register(MODULE_ID, SETTINGS.RINGS_FORCED, {
     scope: 'world', config: false, type: Boolean, default: false
+  });
+
+  // Hidden: TV volume set by the GM (API / Stream Deck dials), applied on the VTT client only.
+  game.settings.register(MODULE_ID, SETTINGS.TV_VOLUME, {
+    scope: 'world', config: false, type: Object, default: {}
   });
 
   game.settings.register(MODULE_ID, SETTINGS.NOTE_LABELS_MODE, {

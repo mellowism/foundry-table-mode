@@ -52,3 +52,17 @@ Symlink the repo into your Foundry data folder as `Data/modules/foundry-table-mo
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## TV volume (API)
+
+Foundry's volume settings are per client, so the GM's sliders never reach the table TV. Table Mode keeps a separate TV volume that only the VTT client applies:
+
+```js
+const tv = game.modules.get("foundry-table-mode").api.tvVolume;
+tv.nudge("music", 0.05);      // types: music, environment, interface
+tv.set("environment", 0.4);   // slider position 0..1
+tv.toggleMute("interface");
+tv.label("music");            // "TV Musikk\n60%" — for a Stream Deck title
+```
+
+Stream Deck + (Material Deck → Custom Actions on a dial): *On Dial* `tv.nudge("music", ticks * 0.02); button.setTitle(tv.label("music"));`, *On Press* `tv.toggleMute("music"); button.setTitle(tv.label("music"));`.
