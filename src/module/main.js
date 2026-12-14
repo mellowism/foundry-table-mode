@@ -18,6 +18,9 @@ import { registerPlacementRingHooks, refreshPlacementRings, toggleRingsNow } fro
 registerPlacementRingHooks();
 import { registerQuietMove } from './quiet-move.js';
 import { tvVolumeApi, applyTvVolume } from './tv-volume.js';
+import { registerViewRotationHooks, applyViewRotation, onViewRotationSettingChange } from './gm-rotation.js';
+registerViewRotationHooks();
+Hooks.on(`${MODULE_ID}.viewRotationSetting`, onViewRotationSettingChange);
 registerQuietMove();
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
 import { handleIncomingReload } from './client-actions.js';
@@ -141,6 +144,7 @@ Hooks.once('ready', () => {
   reapplyAllNoteLabels();
   reapplyHideTemplates();
   applyTvVolume().catch((e) => console.error(`[${MODULE_ID}] tvVolume ready error`, e));
+  applyViewRotation();   // canvasReady may have fired before settings existed
 });
 
 Hooks.on('updateSetting', (setting) => {

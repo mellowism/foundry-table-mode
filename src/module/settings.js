@@ -17,7 +17,8 @@ export const SETTINGS = {
   PLACEMENT_RINGS: 'placementRings',
   QUIET_MOVE: 'quietMove',
   RINGS_FORCED: 'placementRingsForced',
-  TV_VOLUME: 'tvVolume'
+  TV_VOLUME: 'tvVolume',
+  VIEW_ROTATION: 'viewRotation'
 };
 
 const DEFAULT_PRESERVE_SELECTORS = '#combat-dock';
@@ -154,6 +155,21 @@ export function registerSettings() {
   // Hidden: toggled by macro / API. World scope so the VTT client sees it.
   game.settings.register(MODULE_ID, SETTINGS.RINGS_FORCED, {
     scope: 'world', config: false, type: Boolean, default: false
+  });
+
+  // Client: rotate this client's view (GM on the short side of the table). Never applies on the VTT client.
+  game.settings.register(MODULE_ID, SETTINGS.VIEW_ROTATION, {
+    name: game.i18n.localize('TABLE_MODE.Settings.ViewRotation.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.ViewRotation.Hint'),
+    scope: 'client', config: true, type: String,
+    choices: {
+      '0': game.i18n.localize('TABLE_MODE.Settings.ViewRotation.Choice.Off'),
+      '-90': game.i18n.localize('TABLE_MODE.Settings.ViewRotation.Choice.Left'),
+      '90': game.i18n.localize('TABLE_MODE.Settings.ViewRotation.Choice.Right'),
+      '180': game.i18n.localize('TABLE_MODE.Settings.ViewRotation.Choice.Flip')
+    },
+    default: '0',
+    onChange: () => Hooks.callAll(`${MODULE_ID}.viewRotationSetting`)
   });
 
   // Hidden: TV volume set by the GM (API / Stream Deck dials), applied on the VTT client only.

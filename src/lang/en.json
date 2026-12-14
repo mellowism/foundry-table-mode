@@ -84,5 +84,11 @@
   "TABLE_MODE.Settings.QuietMove.Name": "Ctrl + drag = quiet move (GM)",
   "TABLE_MODE.Settings.QuietMove.Hint": "Ctrl + drag starting on a token moves it (and other selected tokens) directly: no ruler, no movement path, no walls or cost, no animation. Snaps to the grid; add Shift to place freely. Ctrl + drag on empty canvas still measures.",
   "TABLE_MODE.Notifications.RingsOn": "Table Mode: placement rings ON (TV).",
-  "TABLE_MODE.Notifications.RingsOff": "Table Mode: placement rings OFF."
+  "TABLE_MODE.Notifications.RingsOff": "Table Mode: placement rings OFF.",
+  "TABLE_MODE.Settings.ViewRotation.Name": "Rotate my view",
+  "TABLE_MODE.Settings.ViewRotation.Hint": "For a GM at the short side of the table: turns the map on this computer only, so it matches the TV as you see it from your seat. Tokens, names and map-note labels stay upright, and the viewbox resize handle stays in the bottom-right corner. The TV is never rotated.",
+  "TABLE_MODE.Settings.ViewRotation.Choice.Off": "Off (north up)",
+  "TABLE_MODE.Settings.ViewRotation.Choice.Left": "90° — north to the left",
+  "TABLE_MODE.Settings.ViewRotation.Choice.Right": "90° — north to the right",
+  "TABLE_MODE.Settings.ViewRotation.Choice.Flip": "180° — north down"
 }

@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.23.0] — 2026-12-14
+
+### Added — Rotate my view (FR9)
+- New **client** setting *Rotate my view*: Off / 90° north to the left / 90° north to the right / 180°. For a GM at the short side of the table, so the map on the laptop matches the TV as seen from that seat. Only this computer turns; the TV (VTT client) never rotates.
+- Token images stay upright (their own rotation is kept), token names and tooltips stay upright on the screen-bottom / screen-top side, and map-note labels stay upright.
+- The viewbox resize handle stays in the **screen's** bottom-right corner and grows the box toward it; the viewbox label stays upright above the box.
+- Known: keyboard panning (arrow keys / WASD) still moves along the map's own axes.
+
 ## [0.22.0] — 2026-12-14
 
 ### Added — TV volume (FR8a)

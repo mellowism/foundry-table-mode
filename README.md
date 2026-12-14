@@ -66,3 +66,7 @@ tv.label("music");            // "TV Musikk\n60%" — for a Stream Deck title
 ```
 
 Stream Deck + (Material Deck → Custom Actions on a dial): *On Dial* `tv.nudge("music", ticks * 0.02); button.setTitle(tv.label("music"));`, *On Press* `tv.toggleMute("music"); button.setTitle(tv.label("music"));`.
+
+## Rotate my view
+
+*Configure Settings → Table Mode → Rotate my view* (per computer). If you sit at the short side of the table, pick **90° — north to the left** (or right) and your laptop shows the map the way you see the TV. Tokens, names and note labels stay upright; the viewbox resize handle stays bottom-right. The TV is never rotated.

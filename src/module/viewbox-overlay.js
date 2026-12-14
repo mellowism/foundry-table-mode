@@ -1,3 +1,5 @@
+import { getViewRotation, sceneDirForScreen } from './gm-rotation.js';
+
 const MODULE_ID = 'foundry-table-mode';
 const COLOR = 0x00bcd4;
 const COLOR_ACTIVE = 0xffc107;
@@ -61,6 +63,13 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     this._bindDrag(this.resizeHandle, 'resize');
 
     this._redraw();
+    this._rotationHook = Hooks.on(`${MODULE_ID}.viewRotation`, () => this._redraw(this.dragging != null));
+  }
+
+  /** Scene corner (signs relative to the centre) that shows up at the screen's bottom-right. */
+  _handleCorner() {
+    const d = sceneDirForScreen(1, 1);
+    return { sx: Math.sign(d.x) || 1, sy: Math.sign(d.y) || 1 };
   }
 
   _bindDrag(target, kind) {
@@ -84,7 +93,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
         self._lastTap = now;
       }
       const pos = self._sceneLocal(ev);
-      self.dragging = { kind, origin: pos, start: { ...self.state } };
+      self.dragging = { kind, origin: pos, start: { ...self.state }, corner: self._handleCorner() };
       self._redraw(true);
       console.log(`[${MODULE_ID}] drag start`, kind, pos);
       target.on('globalpointermove', onMove);
@@ -109,15 +118,17 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
       this.state.x = start.x + dx;
       this.state.y = start.y + dy;
     } else if (kind === 'resize') {
-      const deltaW = dx;
-      const deltaH = dy * this.aspect;
+      // Grow toward the handle's corner; the opposite corner stays put.
+      const { sx, sy } = this.dragging.corner ?? { sx: 1, sy: 1 };
+      const deltaW = dx * sx;
+      const deltaH = dy * sy * this.aspect;
       const delta = Math.max(deltaW, deltaH);
       const newW = Math.max(MIN_SIZE, start.width + delta);
       const newH = newW / this.aspect;
       this.state.width = newW;
       this.state.height = newH;
-      this.state.x = start.x + (newW - start.width) / 2;
-      this.state.y = start.y + (newH - start.height) / 2;
+      this.state.x = start.x + sx * (newW - start.width) / 2;
+      this.state.y = start.y + sy * (newH - start.height) / 2;
     }
 
     this._redraw(true);
@@ -167,7 +178,11 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     this.box.endFill();
     this.box.hitArea = new PIXI.Rectangle(0, 0, width, height);
 
-    this.label.position.set(width / 2, -20);
+    // Label just outside the edge that shows up at the top of the screen, kept upright.
+    const up = sceneDirForScreen(0, -1);
+    const halfUp = Math.abs(up.x) ? width / 2 : height / 2;
+    this.label.rotation = -getViewRotation();
+    this.label.position.set(width / 2 + up.x * (halfUp + 20), height / 2 + up.y * (halfUp + 20));
     this.label.style.fill = color;
 
     const rh = this.resizeHandle;
@@ -181,7 +196,9 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     rh.moveTo(4, 10); rh.lineTo(10, 10); rh.lineTo(10, 4);
     rh.moveTo(-4, -10); rh.lineTo(-10, -10); rh.lineTo(-10, -4);
     rh.hitArea = new PIXI.Circle(0, 0, HANDLE_RADIUS);
-    rh.position.set(width, height);
+    const { sx, sy } = this._handleCorner();
+    rh.rotation = -getViewRotation();
+    rh.position.set(width / 2 + sx * width / 2, height / 2 + sy * height / 2);
   }
 
   setAspect(aspect) {
@@ -201,6 +218,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
   getState() { return { ...this.state }; }
 
   destroy(options) {
+    if (this._rotationHook != null) Hooks.off(`${MODULE_ID}.viewRotation`, this._rotationHook);
     super.destroy({ children: true, ...(options ?? {}) });
   }
 }
