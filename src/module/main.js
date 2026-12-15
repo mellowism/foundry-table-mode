@@ -64,6 +64,9 @@ import {
 import {
   registerBrushSettings as registerFogBrushSettings,
   registerPartyMarkerContextMenu,
+  registerPartyMarkerHooks,
+  adoptPartyMarkerTokens,
+  removeLegacyPartyMarkers,
   onCanvasTeardown as onFogBrushCanvasTeardown,
   onPreUpdateTableModeToken,
   migrateActorsToFolder
@@ -89,6 +92,11 @@ Hooks.once('init', () => {
   installNoteHud();
   installCursorPatches();
   registerPartyMarkerContextMenu();
+  registerPartyMarkerHooks();
+});
+
+Hooks.on('canvasReady', () => {
+  adoptPartyMarkerTokens().catch((e) => console.warn(`[${MODULE_ID}] adoptPartyMarkerTokens`, e));
 });
 
 Hooks.once('ready', () => {
@@ -98,6 +106,9 @@ Hooks.once('ready', () => {
   registerSettings();
   registerFogBrushSettings();
   migrateActorsToFolder().catch((e) => console.warn(`[${MODULE_ID}] migrateActorsToFolder`, e));
+  removeLegacyPartyMarkers()
+    .then(() => adoptPartyMarkerTokens())
+    .catch((e) => console.warn(`[${MODULE_ID}] party marker migration`, e));
   console.log(`[${MODULE_ID}] ready — user=${game.user?.name} gm=${game.user?.isGM}`);
 
   game.socket.on(SOCKET_NAME, (msg) => {

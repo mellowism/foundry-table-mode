@@ -85,20 +85,18 @@ export function registerBrushSettings() {
     type: String,
     choices: partyMarkerChoices(),
     default: '',
-    onChange: (actorId) => {
-      if (game.user.isGM && actorId) offerVttVision(game.actors.get(actorId));
-    }
+    onChange: () => adoptPartyMarkerTokens()
   });
 }
 
 /**
- * Choices for the party-marker setting: automatic first, then group actors
- * (dnd5e Party / Encounter), then the rest. The module's own helper actors
- * are left out. Built when settings register at `ready`; actors created
- * later can still be chosen from the Actors directory context menu.
+ * Choices for the party-marker setting: none, then group actors (dnd5e
+ * Party / Encounter), then the rest. The module's own helper actors are
+ * left out. Built when settings register at `ready`; actors created later
+ * can still be chosen from the Actors directory context menu.
  */
 function partyMarkerChoices() {
-  const choices = { '': game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.Auto') };
+  const choices = { '': game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.None') };
   const actors = (game.actors?.contents ?? [])
     .filter(a => ![ACTOR_NAME, PARTY_MARKER_ACTOR_NAME].includes(a.name))
     .sort((a, b) => ((b.type === 'group') - (a.type === 'group')) || a.name.localeCompare(b.name));
@@ -114,35 +112,13 @@ function getPartyMarkerSource() {
   }
 }
 
-/** Make `actorId` the party marker actor ('' = automatic). */
+/** Make `actorId` the party marker actor ('' = none). */
 export async function setPartyMarkerSource(actorId) {
   await game.settings.set(MODULE_ID, PARTY_MARKER_SOURCE_SETTING, actorId ?? '');
   const actor = actorId ? game.actors.get(actorId) : null;
   ui.notifications.info(actor
     ? game.i18n.format('TABLE_MODE.Notifications.PartyMarkerSourceSet', { name: actor.name })
-    : game.i18n.localize('TABLE_MODE.Notifications.PartyMarkerSourceAuto'));
-}
-
-/**
- * The TV only gets the marker's vision if the TV user can observe the
- * actor. Offer to grant that one user Observer (not everyone).
- */
-async function offerVttVision(actor) {
-  const vttUserId = getVttUserId();
-  if (!actor || !vttUserId) return;
-  const LEVELS = CONST.DOCUMENT_OWNERSHIP_LEVELS;
-  const vttUser = game.users.get(vttUserId);
-  if (!vttUser || actor.testUserPermission(vttUser, 'OBSERVER')) return;
-  const ok = await foundry.applications.api.DialogV2.confirm({
-    window: { title: game.i18n.localize('TABLE_MODE.PartyMarker.VisionTitle') },
-    content: `<p>${game.i18n.format('TABLE_MODE.PartyMarker.VisionBody', { actor: actor.name, user: vttUser.name })}</p>`
-  });
-  if (!ok) return;
-  try {
-    await actor.update({ [`ownership.${vttUserId}`]: LEVELS.OBSERVER });
-  } catch (e) {
-    console.error(`[${MODULE_ID}] Granting TV user Observer on ${actor.name} failed`, e);
-  }
+    : game.i18n.localize('TABLE_MODE.Notifications.PartyMarkerSourceNone'));
 }
 
 /**
@@ -285,161 +261,100 @@ async function ensureModuleFolder() {
   }
 }
 
-async function ensurePartyMarkerActor() {
-  const chosen = game.actors.get(getPartyMarkerSource());
-  if (chosen) return chosen;
-  let actorId;
-  try {
-    actorId = game.settings.get(MODULE_ID, PARTY_MARKER_ACTOR_ID_SETTING);
-  } catch (_) {
-    actorId = '';
-  }
-  if (actorId) {
-    const existing = game.actors.get(actorId);
-    if (existing) return existing;
-  }
-  const types = game.documentTypes?.Actor ?? ['npc'];
-  const type = types.includes('npc') ? 'npc' : (types.includes('character') ? 'character' : types[0]);
-  const observerLevel = CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OBSERVER ?? 2;
-  const folder = await ensureModuleFolder();
+// Sight radius for the party marker, in grid squares (12 = 60 ft on a 5 ft
+// grid). Only limits vision in the dark; under global illumination the TV
+// sees everything in line of sight.
+const PARTY_MARKER_SIGHT_SQUARES = 12;
 
-  const actorData = {
-    name: PARTY_MARKER_ACTOR_NAME,
-    type,
-    folder: folder?.id ?? null,
-    ownership: { default: observerLevel },
-    prototypeToken: {
-      name: '',
-      width: 1,
-      height: 1,
-      displayName: CONST?.TOKEN_DISPLAY_MODES?.NONE ?? 0,
-      displayBars: CONST?.TOKEN_DISPLAY_MODES?.NONE ?? 0,
-      texture: { src: 'icons/svg/aura.svg', tint: '#00ccff' },
-      sight: { enabled: true, range: 6, visionMode: 'basic' },
-      flags: {
-        [MODULE_ID]: {
-          [VTT_HIDDEN_FLAG]: true,
-          [PARTY_MARKER_FLAG]: true
-        }
-      }
-    }
+function isPartyMarkerActorId(actorId) {
+  const source = getPartyMarkerSource();
+  return !!source && actorId === source;
+}
+
+/** Token changes that make a token of the chosen actor the party marker. */
+function partyMarkerTokenChanges() {
+  return {
+    sight: { enabled: true, range: squaresToSceneUnits(PARTY_MARKER_SIGHT_SQUARES), visionMode: 'basic' },
+    [`flags.${MODULE_ID}.${VTT_HIDDEN_FLAG}`]: true,
+    [`flags.${MODULE_ID}.${PARTY_MARKER_FLAG}`]: true
   };
-
-  let actor;
-  try {
-    actor = await Actor.create(actorData);
-  } catch (e) {
-    console.error(`[${MODULE_ID}] Failed to create PartyMarker actor`, e);
-    return null;
-  }
-  await game.settings.set(MODULE_ID, PARTY_MARKER_ACTOR_ID_SETTING, actor.id);
-  return actor;
-}
-
-function findPartyMarkerToken() {
-  const tokens = canvas?.scene?.tokens ?? [];
-  for (const t of tokens) {
-    if (t.getFlag?.(MODULE_ID, PARTY_MARKER_FLAG)) return t;
-  }
-  return null;
-}
-
-export function hasPartyMarker() {
-  return !!findPartyMarkerToken();
 }
 
 /**
- * Toggle the party marker. If none exists on the current scene → place at the
- * current brush position with sight enabled. If one exists → remove it.
- *
- * Single-instance per scene. Sight range = current brush size.
+ * FR7: the party marker is simply a token of the chosen actor. Dragging it
+ * onto the map makes it the marker (hidden on the TV, colour vision there);
+ * deleting the token removes it. Registered on all clients; only the
+ * creating client changes the data.
  */
-export async function togglePartyMarker() {
-  if (!game.user.isGM) return;
-  const scene = canvas?.scene;
-  if (!scene) {
-    ui.notifications.warn(game.i18n.localize('TABLE_MODE.Notifications.NoScene'));
-    return;
-  }
-
-  const existing = findPartyMarkerToken();
-  if (existing) {
-    try {
-      await scene.deleteEmbeddedDocuments('Token', [existing.id]);
-      ui.notifications.info(game.i18n.localize('TABLE_MODE.Notifications.PartyMarkerRemoved'));
-    } catch (e) {
-      console.error(`[${MODULE_ID}] Remove party marker failed`, e);
-    }
-    refreshPartyMarkerButton();
-    return;
-  }
-
-  // Place new marker at current brush position (or scene center if no brush)
-  let x, y;
-  const brushDoc = state.brushTokenId ? scene.tokens.get(state.brushTokenId) : null;
-  if (brushDoc) {
-    x = brushDoc.x;
-    y = brushDoc.y;
-  } else {
-    const dims = scene.dimensions ?? canvas.dimensions ?? {};
-    x = Math.round((dims.sceneX ?? 0) + ((dims.sceneWidth ?? dims.width ?? 4000) / 2));
-    y = Math.round((dims.sceneY ?? 0) + ((dims.sceneHeight ?? dims.height ?? 3000) / 2));
-  }
-
-  const actor = await ensurePartyMarkerActor();
-  if (!actor) {
-    ui.notifications.error(game.i18n.localize('TABLE_MODE.Notifications.PartyMarkerSpawnFailed'));
-    return;
-  }
-
-  const sizeSquares = getBrushSize();
-  const sightRange = squaresToSceneUnits(sizeSquares);
-  const proto = actor.prototypeToken.toObject();
-  // A chosen actor (e.g. the dnd5e Party) keeps its own art and name; its
-  // token gets sight forced on below, since group actors have no senses.
-  const data = {
-    ...proto,
-    actorId: actor.id,
-    actorLink: false,
-    x: Math.round(x),
-    y: Math.round(y),
-    sight: {
-      ...(proto.sight ?? {}),
-      enabled: true,
-      range: sightRange,
-      visionMode: 'basic'
-    },
-    flags: foundry.utils.mergeObject(
-      proto.flags ?? {},
-      { [MODULE_ID]: { [VTT_HIDDEN_FLAG]: true, [PARTY_MARKER_FLAG]: true } },
-      { inplace: false }
-    )
-  };
-
-  try {
-    await scene.createEmbeddedDocuments('Token', [data]);
-    ui.notifications.info(game.i18n.localize('TABLE_MODE.Notifications.PartyMarkerPlaced'));
-  } catch (e) {
-    console.error(`[${MODULE_ID}] Place party marker failed`, e);
-    ui.notifications.error(game.i18n.localize('TABLE_MODE.Notifications.PartyMarkerSpawnFailed'));
-  }
-
-  // Update the dialog button label/icon directly without a full re-render
-  // (DialogV2.render with a `content` string doesn't pick up dynamic changes)
-  refreshPartyMarkerButton();
+export function registerPartyMarkerHooks() {
+  Hooks.on('preCreateToken', (tokenDoc, data, _options, userId) => {
+    if (userId !== game.user.id) return;
+    if (!isPartyMarkerActorId(data.actorId ?? tokenDoc.actorId)) return;
+    tokenDoc.updateSource(partyMarkerTokenChanges());
+  });
+  Hooks.on('createToken', (tokenDoc, _options, userId) => {
+    if (userId !== game.user.id || !tokenDoc.getFlag(MODULE_ID, PARTY_MARKER_FLAG)) return;
+    ensureVttObserver(tokenDoc.baseActor ?? game.actors.get(tokenDoc.actorId));
+  });
 }
 
-function refreshPartyMarkerButton() {
-  const root = state.sizeDialog?.element;
-  if (!root) return;
-  const btn = root.querySelector('.table-mode-party-marker-toggle');
-  if (!btn) return;
-  const exists = hasPartyMarker();
-  const label = exists
-    ? game.i18n.localize('TABLE_MODE.FogBrush.RemovePartyMarker')
-    : game.i18n.localize('TABLE_MODE.FogBrush.PlacePartyMarker');
-  const icon = exists ? 'fa-trash' : 'fa-map-pin';
-  btn.innerHTML = `<i class="fas ${icon}"></i> ${label}`;
+/**
+ * Turn tokens of the chosen actor already on `scene` into party markers.
+ * For a Party token placed before it was chosen (or before v0.25).
+ */
+export async function adoptPartyMarkerTokens(scene = canvas?.scene) {
+  if (!game.user.isGM || !scene) return;
+  const updates = scene.tokens
+    .filter(t => isPartyMarkerActorId(t.actorId) && !t.getFlag(MODULE_ID, PARTY_MARKER_FLAG))
+    .map(t => ({ _id: t.id, ...partyMarkerTokenChanges() }));
+  if (!updates.length) return;
+  try {
+    await scene.updateEmbeddedDocuments('Token', updates);
+    const actor = game.actors.get(getPartyMarkerSource());
+    if (actor) await ensureVttObserver(actor);
+  } catch (e) {
+    console.error(`[${MODULE_ID}] Making party tokens markers failed`, e);
+  }
+}
+
+/**
+ * Remove the hidden `_PartyMarker` tokens earlier versions placed. They
+ * stay on scenes with stale sight data (darkvision, range 0), which turned
+ * the whole TV grey. Module-made helpers, so removed without asking.
+ */
+export async function removeLegacyPartyMarkers() {
+  if (!game.user.isGM) return;
+  const legacy = game.actors.find(a => a.name === PARTY_MARKER_ACTOR_NAME);
+  if (!legacy) return;
+  let removed = 0;
+  for (const scene of game.scenes) {
+    const ids = scene.tokens.filter(t => t.actorId === legacy.id).map(t => t.id);
+    if (!ids.length) continue;
+    try {
+      await scene.deleteEmbeddedDocuments('Token', ids);
+      removed += ids.length;
+    } catch (e) {
+      console.warn(`[${MODULE_ID}] Removing old party marker on ${scene.name} failed`, e);
+    }
+  }
+  if (removed) console.log(`[${MODULE_ID}] removed ${removed} old _PartyMarker token(s)`);
+}
+
+/**
+ * The TV only gets the marker's vision if the TV user can observe the
+ * actor. The GM chose this actor as party marker, so grant just that one
+ * user Observer and say so.
+ */
+async function ensureVttObserver(actor) {
+  const vttUserId = getVttUserId();
+  const vttUser = vttUserId ? game.users.get(vttUserId) : null;
+  if (!actor || !vttUser || actor.testUserPermission(vttUser, 'OBSERVER')) return;
+  try {
+    await actor.update({ [`ownership.${vttUserId}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER });
+    ui.notifications.info(game.i18n.format('TABLE_MODE.Notifications.PartyMarkerObserver', { actor: actor.name, user: vttUser.name }));
+  } catch (e) {
+    console.error(`[${MODULE_ID}] Granting TV user Observer on ${actor.name} failed`, e);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -475,12 +390,6 @@ export async function openBrushSizeMenu() {
     return;
   }
 
-  const markerExists = hasPartyMarker();
-  const markerLabel = markerExists
-    ? game.i18n.localize('TABLE_MODE.FogBrush.RemovePartyMarker')
-    : game.i18n.localize('TABLE_MODE.FogBrush.PlacePartyMarker');
-  const markerIcon = markerExists ? 'fa-trash' : 'fa-map-pin';
-
   const html = `
     <div class="table-mode-brush-size-menu">
       <label style="display:block; margin-bottom:6px;">
@@ -491,14 +400,11 @@ export async function openBrushSizeMenu() {
       <input type="range" min="${MIN_BRUSH_SIZE}" max="${MAX_BRUSH_SIZE}" step="1"
              value="${current}" class="table-mode-brush-size-slider"
              style="width:100%;" />
-      <button type="button" class="table-mode-party-marker-toggle"
+      <button type="button" class="table-mode-fog-reset"
               style="width:100%; margin-top:10px;">
-        <i class="fas ${markerIcon}"></i>
-        ${markerLabel}
+        <i class="fas fa-eraser"></i>
+        ${game.i18n.localize('TABLE_MODE.Controls.FogReset')}
       </button>
-      <p style="font-size:11px; opacity:0.7; margin-top:4px;">
-        ${game.i18n.localize('TABLE_MODE.FogBrush.PartyMarkerHint')}
-      </p>
     </div>
   `;
 
@@ -540,7 +446,7 @@ export async function openBrushSizeMenu() {
     if (!root) return;
     const slider = root.querySelector('.table-mode-brush-size-slider');
     const label = root.querySelector('.table-mode-brush-size-value');
-    const markerBtn = root.querySelector('.table-mode-party-marker-toggle');
+    const resetBtn = root.querySelector('.table-mode-fog-reset');
     if (slider) {
       slider.addEventListener('input', async (ev) => {
         const v = Number(ev.target.value);
@@ -548,10 +454,10 @@ export async function openBrushSizeMenu() {
         await setBrushSize(v);
       });
     }
-    if (markerBtn) {
-      markerBtn.addEventListener('click', async (ev) => {
+    if (resetBtn) {
+      resetBtn.addEventListener('click', async (ev) => {
         ev.preventDefault();
-        await togglePartyMarker();
+        await resetFog();
       });
     }
   });

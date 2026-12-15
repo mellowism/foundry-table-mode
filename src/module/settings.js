@@ -1,4 +1,5 @@
 import { MODULE_ID } from './socket-protocol.js';
+import { AdvancedSettings } from './advanced-settings.js';
 
 export const SETTINGS = {
   VTT_USER_ID: 'vttUserId',
@@ -53,10 +54,18 @@ export function registerSettings() {
     choices: userChoices, default: '', requiresReload: false
   });
 
+  game.settings.registerMenu(MODULE_ID, 'advanced', {
+    name: game.i18n.localize('TABLE_MODE.Settings.Advanced.Name'),
+    label: game.i18n.localize('TABLE_MODE.Settings.Advanced.Label'),
+    icon: 'fas fa-sliders',
+    type: AdvancedSettings,
+    restricted: true
+  });
+
   game.settings.register(MODULE_ID, SETTINGS.VTT_ASPECT, {
     name: game.i18n.localize('TABLE_MODE.Settings.VttAspect.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.VttAspect.Hint'),
-    scope: 'world', config: true, type: String,
+    scope: 'world', config: false, type: String,
     choices: {
       auto: 'Auto (detect from VTT client)',
       '16:9': '16:9',
@@ -71,50 +80,29 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, SETTINGS.ANIMATION_DURATION, {
     name: game.i18n.localize('TABLE_MODE.Settings.AnimationDuration.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.AnimationDuration.Hint'),
-    scope: 'world', config: true, type: Number,
+    scope: 'world', config: false, type: Number,
     range: { min: 0, max: 2000, step: 50 }, default: 250, requiresReload: false
-  });
-
-  game.settings.register(MODULE_ID, SETTINGS.HIDE_UI, {
-    name: game.i18n.localize('TABLE_MODE.Settings.HideUi.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.HideUi.Hint'),
-    scope: 'world', config: true, type: Boolean,
-    default: false, requiresReload: false
-  });
-
-  game.settings.register(MODULE_ID, SETTINGS.HIDE_GM_CURSOR, {
-    name: game.i18n.localize('TABLE_MODE.Settings.HideGmCursor.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.HideGmCursor.Hint'),
-    scope: 'world', config: true, type: Boolean,
-    default: true, requiresReload: false
   });
 
   game.settings.register(MODULE_ID, SETTINGS.DEFAULT_HIDDEN_TOKENS, {
     name: game.i18n.localize('TABLE_MODE.Settings.DefaultHiddenTokens.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.DefaultHiddenTokens.Hint'),
-    scope: 'world', config: true, type: Boolean,
+    scope: 'world', config: false, type: Boolean,
     default: false, requiresReload: false
   });
 
   game.settings.register(MODULE_ID, SETTINGS.EMBED_CLIP_HOST_CHROME, {
     name: game.i18n.localize('TABLE_MODE.Settings.EmbedClipHostChrome.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.EmbedClipHostChrome.Hint'),
-    scope: 'world', config: true, type: Boolean,
+    scope: 'world', config: false, type: Boolean,
     default: true, requiresReload: false
   });
 
   game.settings.register(MODULE_ID, SETTINGS.PRESERVE_SELECTORS, {
     name: game.i18n.localize('TABLE_MODE.Settings.PreserveSelectors.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.PreserveSelectors.Hint'),
-    scope: 'world', config: true, type: String,
+    scope: 'world', config: false, type: String,
     default: DEFAULT_PRESERVE_SELECTORS, requiresReload: false
-  });
-
-  game.settings.register(MODULE_ID, SETTINGS.HIDE_TEMPLATES_ON_VTT, {
-    name: game.i18n.localize('TABLE_MODE.Settings.HideTemplatesOnVtt.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.HideTemplatesOnVtt.Hint'),
-    scope: 'world', config: true, type: Boolean,
-    default: true, requiresReload: false
   });
 
   game.settings.register(MODULE_ID, SETTINGS.TV_WIDTH_MM, {
@@ -129,27 +117,6 @@ export function registerSettings() {
     hint: game.i18n.localize('TABLE_MODE.Settings.SquareMm.Hint'),
     scope: 'world', config: true, type: Number,
     default: 35, requiresReload: false
-  });
-
-  game.settings.register(MODULE_ID, SETTINGS.STOP_MUSIC_ON_SCENE, {
-    name: game.i18n.localize('TABLE_MODE.Settings.StopMusicOnScene.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.StopMusicOnScene.Hint'),
-    scope: 'world', config: true, type: Boolean,
-    default: true, requiresReload: false
-  });
-
-  game.settings.register(MODULE_ID, SETTINGS.PLACEMENT_RINGS, {
-    name: game.i18n.localize('TABLE_MODE.Settings.PlacementRings.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.PlacementRings.Hint'),
-    scope: 'world', config: true, type: Boolean,
-    default: true, requiresReload: false
-  });
-
-  game.settings.register(MODULE_ID, SETTINGS.QUIET_MOVE, {
-    name: game.i18n.localize('TABLE_MODE.Settings.QuietMove.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.QuietMove.Hint'),
-    scope: 'world', config: true, type: Boolean,
-    default: true, requiresReload: false
   });
 
   // Hidden: toggled by macro / API. World scope so the VTT client sees it.
@@ -217,24 +184,12 @@ export function getAspectOverride() {
   const key = game.settings.get(MODULE_ID, SETTINGS.VTT_ASPECT);
   return ASPECT_PRESETS[key] ?? null;
 }
-export function isHideUiEnabled() {
-  return game.settings.get(MODULE_ID, SETTINGS.HIDE_UI);
-}
-export function isHideGmCursorEnabled() {
-  return game.settings.get(MODULE_ID, SETTINGS.HIDE_GM_CURSOR);
-}
+
 export function isDefaultHiddenTokensEnabled() {
   return game.settings.get(MODULE_ID, SETTINGS.DEFAULT_HIDDEN_TOKENS);
 }
 export function isEmbedClipChromeEnabled() {
   return game.settings.get(MODULE_ID, SETTINGS.EMBED_CLIP_HOST_CHROME);
-}
-export function isHideTemplatesOnVttEnabled() {
-  try {
-    return game.settings.get(MODULE_ID, SETTINGS.HIDE_TEMPLATES_ON_VTT);
-  } catch {
-    return true;
-  }
 }
 export function getNoteLabelsMode() {
   try {
@@ -255,17 +210,15 @@ export function getMiniScale() {
   } catch { return null; }
 }
 
-export function isStopMusicOnSceneEnabled() {
-  try { return !!game.settings.get(MODULE_ID, SETTINGS.STOP_MUSIC_ON_SCENE); } catch { return false; }
-}
-
-export function isPlacementRingsEnabled() {
-  return !!game.settings.get(MODULE_ID, SETTINGS.PLACEMENT_RINGS);
-}
-
-export function isQuietMoveEnabled() {
-  return !!game.settings.get(MODULE_ID, SETTINGS.QUIET_MOVE);
-}
+// Always on since v0.25.0: these are what table mode is for, and having them
+// as switches only added noise to the settings. Kept as functions so the
+// features keep one place that says whether they run.
+export function isHideUiEnabled() { return true; }
+export function isHideGmCursorEnabled() { return true; }
+export function isHideTemplatesOnVttEnabled() { return true; }
+export function isStopMusicOnSceneEnabled() { return true; }
+export function isPlacementRingsEnabled() { return true; }
+export function isQuietMoveEnabled() { return true; }
 
 export function isRingsForced() {
   return !!game.settings.get(MODULE_ID, SETTINGS.RINGS_FORCED);

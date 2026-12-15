@@ -1,10 +1,8 @@
 import { MODULE_ID } from './socket-protocol.js';
-import { syncOnce } from './viewport-controller.js';
 import { toggleViewbox, isEnabled as isViewboxEnabled } from './viewbox-controller.js';
 import { reloadVtt } from './client-actions.js';
-import { toggleAllVisibility as toggleAllNotes } from './note-hud.js';
 import { toggleAllTokensOnVtt } from './vtt-token-hide.js';
-import { toggleBrush, resetFog, isBrushSpawned, togglePartyMarker } from './fog-brush.js';
+import { toggleBrush, isBrushSpawned } from './fog-brush.js';
 
 function t(key) { return game.i18n.localize(key); }
 
@@ -39,26 +37,12 @@ export function registerSceneControls() {
             if (active !== isViewboxEnabled()) toggleViewbox();
           }
         },
-        sync: {
-          name: 'sync',
-          title: t('TABLE_MODE.Controls.SyncOnce'),
-          icon: 'fas fa-crosshairs',
-          button: true,
-          onChange: () => syncOnce()
-        },
         reload: {
           name: 'reload',
           title: t('TABLE_MODE.Controls.ReloadVtt'),
           icon: 'fas fa-sync',
           button: true,
           onChange: () => reloadVtt()
-        },
-        toggleNotes: {
-          name: 'toggleNotes',
-          title: t('TABLE_MODE.Controls.ToggleAllNotes'),
-          icon: 'fas fa-eye',
-          button: true,
-          onChange: () => toggleAllNotes()
         },
         toggleTokens: {
           name: 'toggleTokens',
@@ -74,20 +58,6 @@ export function registerSceneControls() {
           toggle: true,
           active: isBrushSpawned(),
           onChange: () => toggleBrush()
-        },
-        partyMarker: {
-          name: 'partyMarker',
-          title: t('TABLE_MODE.Controls.PartyMarker'),
-          icon: 'fas fa-map-pin',
-          button: true,
-          onChange: () => togglePartyMarker()
-        },
-        fogReset: {
-          name: 'fogReset',
-          title: t('TABLE_MODE.Controls.FogReset'),
-          icon: 'fas fa-eraser',
-          button: true,
-          onChange: () => resetFog()
         }
       }
     };

@@ -2,6 +2,19 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.25.0] — 2026-12-15
+
+### Changed — Party marker is the token you drag in (FR7, reworked)
+- Choose the actor once under **Party marker** (e.g. ★ Party). Dragging it onto the map makes that token the marker: hidden on the TV, colour vision there (60 ft in the dark, unlimited under global light). Delete the token to remove it. A Party token already on the scene is adopted on load.
+- If the TV user can't observe the actor, they are given Observer automatically, with a notice.
+- The **Place / Remove Party Marker** button and the "Automatic" option are gone. Old hidden `_PartyMarker` tokens are removed from all scenes on load: they carried stale darkvision sight (range 0, greyscale), which turned the whole TV grey.
+
+### Changed — Leaner toolbar and settings
+- Toolbar: **Select · Viewbox · Reload TV · Show/hide all tokens · Fog brush**. Removed *Sync viewport* (the TV already follows the viewbox) and *Toggle all map notes* (use the eye on a note). *Reset fog* moved into the Fog brush window.
+- Settings: six visible — TV user, TV picture width, square size, place names on TV, party marker, rotate my view — with one-line hints or none.
+- **Advanced…** holds the set-once ones: new tokens hidden on TV, trim Homebrewery menu bar, TV aspect ratio, TV pan speed, keep visible on TV.
+- Always on, no longer settings: hide TV interface, hide GM cursor, hide templates on TV, stop music on scene change, placement rings, Ctrl + drag quiet move.
+
 ## [0.24.0] — 2026-12-15
 
 ### Added — Choose the party marker actor (FR7)
