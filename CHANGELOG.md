@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.25.1] — 2026-12-15
+
+### Fixed
+- No more "Scene#templates is deprecated" warnings on v14: the template hiding only reads `canvas.templates` on v13. Spell-area Regions (v14) are still hidden on the TV, now also when only flagged `core.MeasuredTemplate`.
+- Party marker keeps a vision range already set on the token (e.g. the actor's prototype token) instead of always 12 squares; vision mode is still forced to colour (basic), since darkvision renders greyscale.
+
+Note: a vision-automation module such as *Vision 5e* overrides token vision (it set the Party token to darkvision, range 0 — the grey TV). dnd5e 6 has sense-based vision built in.
+
 ## [0.25.0] — 2026-12-15
 
 ### Changed — Party marker is the token you drag in (FR7, reworked)

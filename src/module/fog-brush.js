@@ -271,10 +271,17 @@ function isPartyMarkerActorId(actorId) {
   return !!source && actorId === source;
 }
 
-/** Token changes that make a token of the chosen actor the party marker. */
-function partyMarkerTokenChanges() {
+/**
+ * Token changes that make a token of the chosen actor the party marker.
+ * Keeps a vision range already set on the token (e.g. on the actor's
+ * prototype token); colour vision is forced, since darkvision is greyscale.
+ */
+function partyMarkerTokenChanges(tokenDoc) {
+  const range = Number(tokenDoc?.sight?.range) > 0
+    ? tokenDoc.sight.range
+    : squaresToSceneUnits(PARTY_MARKER_SIGHT_SQUARES);
   return {
-    sight: { enabled: true, range: squaresToSceneUnits(PARTY_MARKER_SIGHT_SQUARES), visionMode: 'basic' },
+    sight: { enabled: true, range, visionMode: 'basic' },
     [`flags.${MODULE_ID}.${VTT_HIDDEN_FLAG}`]: true,
     [`flags.${MODULE_ID}.${PARTY_MARKER_FLAG}`]: true
   };
@@ -290,7 +297,7 @@ export function registerPartyMarkerHooks() {
   Hooks.on('preCreateToken', (tokenDoc, data, _options, userId) => {
     if (userId !== game.user.id) return;
     if (!isPartyMarkerActorId(data.actorId ?? tokenDoc.actorId)) return;
-    tokenDoc.updateSource(partyMarkerTokenChanges());
+    tokenDoc.updateSource(partyMarkerTokenChanges(tokenDoc));
   });
   Hooks.on('createToken', (tokenDoc, _options, userId) => {
     if (userId !== game.user.id || !tokenDoc.getFlag(MODULE_ID, PARTY_MARKER_FLAG)) return;
@@ -306,7 +313,7 @@ export async function adoptPartyMarkerTokens(scene = canvas?.scene) {
   if (!game.user.isGM || !scene) return;
   const updates = scene.tokens
     .filter(t => isPartyMarkerActorId(t.actorId) && !t.getFlag(MODULE_ID, PARTY_MARKER_FLAG))
-    .map(t => ({ _id: t.id, ...partyMarkerTokenChanges() }));
+    .map(t => ({ _id: t.id, ...partyMarkerTokenChanges(t) }));
   if (!updates.length) return;
   try {
     await scene.updateEmbeddedDocuments('Token', updates);

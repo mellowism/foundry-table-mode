@@ -62,8 +62,9 @@ export function applyHideForTemplate(template) {
  * behaviors the GM built) are untouched, and players never see those anyway.
  */
 function isTemplateRegion(region) {
-  const f = region?.document?.flags?.dnd5e;
-  return !!(f && (f.activity || f.item || f.origin));
+  const flags = region?.document?.flags;
+  const f = flags?.dnd5e;
+  return !!(flags?.core?.MeasuredTemplate || (f && (f.activity || f.item || f.origin)));
 }
 
 export function applyHideForRegion(region) {
@@ -81,9 +82,12 @@ export function applyHideForRegion(region) {
 }
 
 export function reapplyAll() {
-  // v13
-  for (const t of canvas?.templates?.placeables ?? []) {
-    applyHideForTemplate(t);
+  // v13 only: in v14 `canvas.templates` is a deprecated alias for regions and
+  // reading it logs a compatibility warning.
+  if ((game.release?.generation ?? 13) < 14) {
+    for (const t of canvas?.templates?.placeables ?? []) {
+      applyHideForTemplate(t);
+    }
   }
   // v14
   for (const r of canvas?.regions?.placeables ?? []) {

@@ -72,7 +72,7 @@
   "TABLE_MODE.Settings.ViewRotation.Choice.Right": "North to the right",
   "TABLE_MODE.Settings.ViewRotation.Choice.Flip": "North down",
   "TABLE_MODE.Settings.PartyMarkerSource.Name": "Party marker",
-  "TABLE_MODE.Settings.PartyMarkerSource.Hint": "Drag this actor onto the map: hidden on the TV, but the TV sees what it sees.",
+  "TABLE_MODE.Settings.PartyMarkerSource.Hint": "Drag it onto the map. Hidden on the TV; set its vision range on the token.",
   "TABLE_MODE.Notifications.PartyMarkerSourceSet": "Table Mode: {name} is now the party marker.",
   "TABLE_MODE.PartyMarker.UseAsMarker": "Use as Party Marker",
   "TABLE_MODE.PartyMarker.ResetMarker": "Stop using as Party Marker",
