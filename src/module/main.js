@@ -63,6 +63,7 @@ import {
 } from './vtt-token-hide.js';
 import {
   registerBrushSettings as registerFogBrushSettings,
+  registerPartyMarkerContextMenu,
   onCanvasTeardown as onFogBrushCanvasTeardown,
   onPreUpdateTableModeToken,
   migrateActorsToFolder
@@ -87,6 +88,7 @@ Hooks.once('init', () => {
   registerSceneControls();
   installNoteHud();
   installCursorPatches();
+  registerPartyMarkerContextMenu();
 });
 
 Hooks.once('ready', () => {

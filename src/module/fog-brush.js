@@ -1,4 +1,5 @@
 import { MODULE_ID } from './socket-protocol.js';
+import { getVttUserId } from './settings.js';
 
 /**
  * Fog Reveal Brush v2 — actor-linked paint-mode brush.
@@ -29,6 +30,8 @@ const VTT_HIDDEN_FLAG = 'vttHidden';
 const BRUSH_SIZE_SETTING = 'fogBrushSize';
 const BRUSH_ACTOR_ID_SETTING = 'fogBrushActorId';
 const PARTY_MARKER_ACTOR_ID_SETTING = 'partyMarkerActorId';
+// Actor the GM chose as party marker (FR7). Empty = the managed _PartyMarker.
+const PARTY_MARKER_SOURCE_SETTING = 'partyMarkerSource';
 
 const ACTOR_NAME = '_FogBrush';
 const PARTY_MARKER_ACTOR_NAME = '_PartyMarker';
@@ -73,6 +76,94 @@ export function registerBrushSettings() {
     config: false,
     type: String,
     default: ''
+  });
+  game.settings.register(MODULE_ID, PARTY_MARKER_SOURCE_SETTING, {
+    name: game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.Hint'),
+    scope: 'world',
+    config: true,
+    type: String,
+    choices: partyMarkerChoices(),
+    default: '',
+    onChange: (actorId) => {
+      if (game.user.isGM && actorId) offerVttVision(game.actors.get(actorId));
+    }
+  });
+}
+
+/**
+ * Choices for the party-marker setting: automatic first, then group actors
+ * (dnd5e Party / Encounter), then the rest. The module's own helper actors
+ * are left out. Built when settings register at `ready`; actors created
+ * later can still be chosen from the Actors directory context menu.
+ */
+function partyMarkerChoices() {
+  const choices = { '': game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.Auto') };
+  const actors = (game.actors?.contents ?? [])
+    .filter(a => ![ACTOR_NAME, PARTY_MARKER_ACTOR_NAME].includes(a.name))
+    .sort((a, b) => ((b.type === 'group') - (a.type === 'group')) || a.name.localeCompare(b.name));
+  for (const a of actors) choices[a.id] = a.type === 'group' ? `★ ${a.name}` : a.name;
+  return choices;
+}
+
+function getPartyMarkerSource() {
+  try {
+    return game.settings.get(MODULE_ID, PARTY_MARKER_SOURCE_SETTING) ?? '';
+  } catch (_) {
+    return '';
+  }
+}
+
+/** Make `actorId` the party marker actor ('' = automatic). */
+export async function setPartyMarkerSource(actorId) {
+  await game.settings.set(MODULE_ID, PARTY_MARKER_SOURCE_SETTING, actorId ?? '');
+  const actor = actorId ? game.actors.get(actorId) : null;
+  ui.notifications.info(actor
+    ? game.i18n.format('TABLE_MODE.Notifications.PartyMarkerSourceSet', { name: actor.name })
+    : game.i18n.localize('TABLE_MODE.Notifications.PartyMarkerSourceAuto'));
+}
+
+/**
+ * The TV only gets the marker's vision if the TV user can observe the
+ * actor. Offer to grant that one user Observer (not everyone).
+ */
+async function offerVttVision(actor) {
+  const vttUserId = getVttUserId();
+  if (!actor || !vttUserId) return;
+  const LEVELS = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+  const vttUser = game.users.get(vttUserId);
+  if (!vttUser || actor.testUserPermission(vttUser, 'OBSERVER')) return;
+  const ok = await foundry.applications.api.DialogV2.confirm({
+    window: { title: game.i18n.localize('TABLE_MODE.PartyMarker.VisionTitle') },
+    content: `<p>${game.i18n.format('TABLE_MODE.PartyMarker.VisionBody', { actor: actor.name, user: vttUser.name })}</p>`
+  });
+  if (!ok) return;
+  try {
+    await actor.update({ [`ownership.${vttUserId}`]: LEVELS.OBSERVER });
+  } catch (e) {
+    console.error(`[${MODULE_ID}] Granting TV user Observer on ${actor.name} failed`, e);
+  }
+}
+
+/**
+ * "Use as party marker" in the Actors directory context menu. v13+ passes
+ * the entry element; its data-entry-id is the actor id.
+ */
+export function registerPartyMarkerContextMenu() {
+  Hooks.on('getActorContextOptions', (_app, options) => {
+    const idOf = (li) => li?.dataset?.entryId ?? li?.[0]?.dataset?.entryId;
+    options.push({
+      name: 'TABLE_MODE.PartyMarker.UseAsMarker',
+      icon: '<i class="fas fa-map-pin"></i>',
+      condition: (li) => game.user.isGM && idOf(li) !== getPartyMarkerSource(),
+      callback: (li) => setPartyMarkerSource(idOf(li))
+    });
+    options.push({
+      name: 'TABLE_MODE.PartyMarker.ResetMarker',
+      icon: '<i class="fas fa-undo"></i>',
+      condition: (li) => game.user.isGM && idOf(li) === getPartyMarkerSource(),
+      callback: () => setPartyMarkerSource('')
+    });
   });
 }
 
@@ -195,6 +286,8 @@ async function ensureModuleFolder() {
 }
 
 async function ensurePartyMarkerActor() {
+  const chosen = game.actors.get(getPartyMarkerSource());
+  if (chosen) return chosen;
   let actorId;
   try {
     actorId = game.settings.get(MODULE_ID, PARTY_MARKER_ACTOR_ID_SETTING);
@@ -302,6 +395,8 @@ export async function togglePartyMarker() {
   const sizeSquares = getBrushSize();
   const sightRange = squaresToSceneUnits(sizeSquares);
   const proto = actor.prototypeToken.toObject();
+  // A chosen actor (e.g. the dnd5e Party) keeps its own art and name; its
+  // token gets sight forced on below, since group actors have no senses.
   const data = {
     ...proto,
     actorId: actor.id,

@@ -90,5 +90,15 @@
   "TABLE_MODE.Settings.ViewRotation.Choice.Off": "Off (north up)",
   "TABLE_MODE.Settings.ViewRotation.Choice.Left": "90° — north to the left",
   "TABLE_MODE.Settings.ViewRotation.Choice.Right": "90° — north to the right",
-  "TABLE_MODE.Settings.ViewRotation.Choice.Flip": "180° — north down"
+  "TABLE_MODE.Settings.ViewRotation.Choice.Flip": "180° — north down",
+  "TABLE_MODE.Controls.PartyMarker": "Place / Remove Party Marker",
+  "TABLE_MODE.Settings.PartyMarkerSource.Name": "Party marker actor",
+  "TABLE_MODE.Settings.PartyMarkerSource.Hint": "The actor used for the party marker (★ = group actors, e.g. the dnd5e Party). Automatic uses the module's hidden _PartyMarker. The marker is hidden on the TV but shares its vision there. Actors created after the world loaded can be chosen from the Actors directory: right-click → Use as Party Marker.",
+  "TABLE_MODE.Settings.PartyMarkerSource.Auto": "Automatic (hidden _PartyMarker)",
+  "TABLE_MODE.Notifications.PartyMarkerSourceSet": "Table Mode: {name} is now the party marker.",
+  "TABLE_MODE.Notifications.PartyMarkerSourceAuto": "Table Mode: party marker back to automatic.",
+  "TABLE_MODE.PartyMarker.UseAsMarker": "Use as Party Marker",
+  "TABLE_MODE.PartyMarker.ResetMarker": "Stop using as Party Marker",
+  "TABLE_MODE.PartyMarker.VisionTitle": "Party marker vision on the TV",
+  "TABLE_MODE.PartyMarker.VisionBody": "The TV user <strong>{user}</strong> can't observe <strong>{actor}</strong>, so the marker would not reveal fog on the TV. Give {user} Observer on {actor}?"
 }

@@ -2,6 +2,16 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.24.0] — 2026-12-15
+
+### Added — Choose the party marker actor (FR7)
+
+The party marker no longer has to be the hidden `_PartyMarker`. New world setting **Party marker actor** (group actors such as the dnd5e Party listed first, marked ★), and **Use as Party Marker** in the Actors directory context menu. The chosen actor's own token art and name are used; sight is forced on (group actors have no senses) and the marker stays hidden on the TV while sharing its vision there. If the TV user can't observe the chosen actor, you're offered to grant that one user Observer. A **Place / Remove Party Marker** button now sits in the Table Mode toolbar, not only inside the fog-brush dialog.
+
+### Fixed — Map notes without a journal entry get the visibility HUD (B2)
+
+Right-clicking a map note created without a journal entry now opens the eye HUD too. Such notes have no ownership to toggle (and Foundry hides GM-authored ones from players outright), so the HUD sets a note flag instead; shown notes still obey fog of war and token vision. "Toggle Visibility — All Map Notes" includes them.
+
 ## [0.23.0] — 2026-12-14
 
 ### Added — Rotate my view (FR9)

@@ -2,8 +2,26 @@ import { MODULE_ID } from './socket-protocol.js';
 
 let NoteHUDClass = null;
 
+// Map notes without a journal entry (B2) have no ownership to toggle, and
+// Foundry hides a GM-authored entry-less note from players outright. This
+// note flag says whether the table sees it: true = shown, false = hidden,
+// unset = Foundry's default.
+const ENTRYLESS_SHOWN_FLAG = 'shownOnTable';
+
 function visibilityTarget(noteDoc) {
   return noteDoc?.page ?? noteDoc?.entry ?? null;
+}
+
+function isEntrylessShown(noteDoc) {
+  return noteDoc?.getFlag?.(MODULE_ID, ENTRYLESS_SHOWN_FLAG) === true;
+}
+
+/** Whether players currently see this note's icon (for the HUD state). */
+function isShownToPlayers(noteDoc) {
+  const target = visibilityTarget(noteDoc);
+  if (!target) return isEntrylessShown(noteDoc);
+  const LEVELS = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+  return (target.ownership?.default ?? LEVELS.NONE) >= LEVELS.OBSERVER;
 }
 
 function buildNoteHUDClass() {
@@ -15,7 +33,16 @@ function buildNoteHUDClass() {
       event?.preventDefault?.();
       event?.stopPropagation?.();
       const target = visibilityTarget(this.document);
-      if (!target) return;
+      if (!target) {
+        try {
+          await this.document.setFlag(MODULE_ID, ENTRYLESS_SHOWN_FLAG, !isEntrylessShown(this.document));
+        } catch (e) {
+          console.error(`[${MODULE_ID}] Visibility update failed`, e);
+          return;
+        }
+        this.render();
+        return;
+      }
       const LEVELS = CONST.DOCUMENT_OWNERSHIP_LEVELS;
       const ownership = foundry.utils.deepClone(target.ownership ?? {});
       const current = ownership.default ?? LEVELS.NONE;
@@ -46,10 +73,7 @@ function buildNoteHUDClass() {
     };
 
     async _prepareContext() {
-      const target = visibilityTarget(this.document);
-      const LEVELS = CONST.DOCUMENT_OWNERSHIP_LEVELS;
-      const level = target?.ownership?.default ?? LEVELS.NONE;
-      const isHidden = level < LEVELS.OBSERVER;
+      const isHidden = !isShownToPlayers(this.document);
       return {
         id: this.id,
         appId: this.appId,
@@ -76,8 +100,35 @@ export function installNoteHud() {
   const NoteCls = foundry.canvas.placeables.Note;
 
   NoteCls.prototype._canHUD = function () {
-    return game.user.isGM && !!this.document?.entryId;
+    return game.user.isGM;
   };
+
+  // Entry-less notes: honour our flag for players. Shown notes still obey
+  // fog of war and token vision the way Foundry treats linked notes.
+  const baseIsVisible = Object.getOwnPropertyDescriptor(NoteCls.prototype, 'isVisible')?.get;
+  if (baseIsVisible) {
+    Object.defineProperty(NoteCls.prototype, 'isVisible', {
+      configurable: true,
+      get() {
+        const doc = this.document;
+        const flag = doc?.getFlag?.(MODULE_ID, ENTRYLESS_SHOWN_FLAG);
+        if (game.user.isGM || this.isPreview || visibilityTarget(doc) || typeof flag !== 'boolean') {
+          return baseIsVisible.call(this);
+        }
+        if (!flag || this.isFilteredOut) return false;
+        if (!canvas.visibility?.tokenVision || doc.global) return true;
+        const point = { x: doc.x, y: doc.y };
+        const tolerance = doc.iconSize / 4;
+        return canvas.fog.isPointExplored(point) || canvas.visibility.testVisibility(point, { tolerance, object: this });
+      }
+    });
+  }
+
+  // Flag changes don't trigger Foundry's visibility refresh on their own.
+  Hooks.on('updateNote', (doc, change) => {
+    if (!foundry.utils.hasProperty(change, `flags.${MODULE_ID}.${ENTRYLESS_SHOWN_FLAG}`)) return;
+    doc.object?.renderFlags?.set({ refreshState: true });
+  });
 
   // Default Foundry _onClickRight assumes layer.hud is non-null. On some V13
   // builds NotesLayer.hud returns null, which crashes the default impl. Bind
@@ -131,12 +182,14 @@ export async function toggleAllVisibility() {
   }
 
   const targets = new Map();
+  const entryless = [];
   for (const n of notes) {
     const t = visibilityTarget(n.document);
-    if (t && !targets.has(t.id)) targets.set(t.id, t);
+    if (!t) entryless.push(n.document);
+    else if (!targets.has(t.id)) targets.set(t.id, t);
   }
 
-  if (!targets.size) {
+  if (!targets.size && !entryless.length) {
     ui.notifications.warn(game.i18n.localize('TABLE_MODE.Notifications.NoLinkedEntries'));
     return;
   }
@@ -144,7 +197,7 @@ export async function toggleAllVisibility() {
   const LEVELS = CONST.DOCUMENT_OWNERSHIP_LEVELS;
   const anyVisible = [...targets.values()].some(
     t => (t.ownership?.default ?? LEVELS.NONE) >= LEVELS.OBSERVER
-  );
+  ) || entryless.some(isEntrylessShown);
   const newLevel = anyVisible ? LEVELS.NONE : LEVELS.OBSERVER;
 
   try {
@@ -153,6 +206,11 @@ export async function toggleAllVisibility() {
       ownership.default = newLevel;
       return t.update({ ownership });
     }));
+    if (entryless.length) {
+      await canvas.scene.updateEmbeddedDocuments('Note', entryless.map(d => ({
+        _id: d.id, [`flags.${MODULE_ID}.${ENTRYLESS_SHOWN_FLAG}`]: !anyVisible
+      })));
+    }
   } catch (e) {
     console.error(`[${MODULE_ID}] Bulk visibility toggle failed`, e);
     ui.notifications.error(game.i18n.localize('TABLE_MODE.Notifications.BulkToggleFailed'));
@@ -160,7 +218,7 @@ export async function toggleAllVisibility() {
   }
 
   const key = anyVisible ? 'TABLE_MODE.Notifications.NotesHidden' : 'TABLE_MODE.Notifications.NotesShown';
-  ui.notifications.info(game.i18n.format(key, { count: targets.size }));
+  ui.notifications.info(game.i18n.format(key, { count: targets.size + entryless.length }));
 
   if (canvas.hud.note?.rendered) canvas.hud.note.render();
 }

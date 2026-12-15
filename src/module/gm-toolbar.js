@@ -4,7 +4,7 @@ import { toggleViewbox, isEnabled as isViewboxEnabled } from './viewbox-controll
 import { reloadVtt } from './client-actions.js';
 import { toggleAllVisibility as toggleAllNotes } from './note-hud.js';
 import { toggleAllTokensOnVtt } from './vtt-token-hide.js';
-import { toggleBrush, resetFog, isBrushSpawned } from './fog-brush.js';
+import { toggleBrush, resetFog, isBrushSpawned, togglePartyMarker } from './fog-brush.js';
 
 function t(key) { return game.i18n.localize(key); }
 
@@ -74,6 +74,13 @@ export function registerSceneControls() {
           toggle: true,
           active: isBrushSpawned(),
           onChange: () => toggleBrush()
+        },
+        partyMarker: {
+          name: 'partyMarker',
+          title: t('TABLE_MODE.Controls.PartyMarker'),
+          icon: 'fas fa-map-pin',
+          button: true,
+          onChange: () => togglePartyMarker()
         },
         fogReset: {
           name: 'fogReset',
