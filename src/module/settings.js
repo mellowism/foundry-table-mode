@@ -20,7 +20,8 @@ export const SETTINGS = {
   QUIET_MOVE: 'quietMove',
   RINGS_FORCED: 'placementRingsForced',
   TV_VOLUME: 'tvVolume',
-  VIEW_ROTATION: 'viewRotation'
+  VIEW_ROTATION: 'viewRotation',
+  NEVER_PAUSE: 'neverPause'
 };
 
 const DEFAULT_PRESERVE_SELECTORS = '#combat-dock';
@@ -162,6 +163,12 @@ export function registerSettings() {
     scope: 'world', config: false, type: Object, default: {}
   });
 
+  game.settings.register(MODULE_ID, SETTINGS.NEVER_PAUSE, {
+    name: game.i18n.localize('TABLE_MODE.Settings.NeverPause.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.NeverPause.Hint'),
+    scope: 'world', config: true, type: Boolean, default: false
+  });
+
   game.settings.register(MODULE_ID, SETTINGS.NOTE_LABELS_MODE, {
     name: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.NoteLabelsMode.Hint'),
@@ -237,6 +244,10 @@ export function isHideTemplatesOnVttEnabled() { return true; }
 export function isStopMusicOnSceneEnabled() { return true; }
 export function isPlacementRingsEnabled() { return true; }
 export function isQuietMoveEnabled() { return true; }
+
+export function isNeverPauseEnabled() {
+  try { return !!game.settings.get(MODULE_ID, SETTINGS.NEVER_PAUSE); } catch { return false; }
+}
 
 export function isRingsForced() {
   return !!game.settings.get(MODULE_ID, SETTINGS.RINGS_FORCED);

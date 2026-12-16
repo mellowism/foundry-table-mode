@@ -131,5 +131,8 @@
   "TABLE_MODE.TvVolume.Music": "TV Music",
   "TABLE_MODE.TvVolume.Ambience": "TV Ambience",
   "TABLE_MODE.TvVolume.Effects": "TV Effects",
-  "TABLE_MODE.TvVolume.Off": "off"
+  "TABLE_MODE.TvVolume.Off": "off",
+  "TABLE_MODE.Settings.NeverPause.Name": "Never pause",
+  "TABLE_MODE.Settings.NeverPause.Hint": "Start unpaused, and lift any pause at once.",
+  "TABLE_MODE.TokenMenu.Filter": "Filter…"
 }

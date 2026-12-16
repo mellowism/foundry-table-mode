@@ -19,6 +19,7 @@ import { registerPlacementRingHooks, refreshPlacementRings, toggleRingsNow } fro
 
 registerPlacementRingHooks();
 import { registerQuietMove } from './quiet-move.js';
+import { installNoPause } from './no-pause.js';
 import { tvVolumeApi, applyTvVolume } from './tv-volume.js';
 import { registerViewRotationHooks, applyViewRotation, onViewRotationSettingChange } from './gm-rotation.js';
 registerViewRotationHooks();
@@ -114,6 +115,7 @@ Hooks.once('ready', () => {
   onViewboxReady().catch((e) => console.error(`[${MODULE_ID}] viewbox ready error`, e));
   registerSettings();
   registerFogBrushSettings();
+  installNoPause();
   migrateActorsToFolder().catch((e) => console.warn(`[${MODULE_ID}] migrateActorsToFolder`, e));
   removeLegacyPartyMarkers()
     .then(() => adoptPartyMarkerTokens())

@@ -85,7 +85,7 @@ function buildEntries(token) {
       }
       case 'conditions':
         if (!actor) break;
-        entries.push({ icon: 'fa-bolt', label: t('Conditions'), submenu: () => conditionEntries(token) });
+        entries.push({ icon: 'fa-bolt', label: t('Conditions'), submenu: () => conditionEntries(token), filter: true });
         break;
       case 'spells': {
         // Mellow Spell Launcher's palette (id until 0.8.4: foundry-spell-launcher); its own button sits in the token HUD this menu replaces.
@@ -239,6 +239,9 @@ const MENU_CSS = `
 #${MENU_ID} .tm-input { width: 70px; height: 24px; padding: 0 6px; background: #111; border: 1px solid #5a5060;
   border-radius: 3px; color: #fff; font-size: 13px; text-align: right; }
 #${MENU_ID} .tm-check, #${MENU_ID} .tm-chevron { opacity: 0.8; font-size: 12px; }
+#${MENU_ID} .tm-filter { position: sticky; top: 0; z-index: 1; padding: 6px 8px; background: rgba(22, 20, 26, 0.98); border-bottom: 1px solid #3a3440; }
+#${MENU_ID} .tm-filter input { width: 100%; height: 28px; box-sizing: border-box; padding: 0 8px; background: #111; border: 1px solid #5a5060;
+  border-radius: 3px; color: #fff; font-size: 13px; }
 .table-mode-check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
 .table-mode-check { display: flex; align-items: center; gap: 6px; }
 `;
@@ -333,6 +336,7 @@ function openSubmenu(li, entry) {
   sub.className = 'tm-list tm-sub';
   openMenu.el.appendChild(sub);
   renderList(sub, entry.submenu(), closeTokenMenu, { isSub: true });
+  const filter = entry.filter ? addFilter(sub) : null;
   // Beside the parent entry; flip to the left when there is no room.
   const menuRect = openMenu.el.getBoundingClientRect();
   const liRect = li.getBoundingClientRect();
@@ -341,6 +345,32 @@ function openSubmenu(li, entry) {
   const top = Math.min(liRect.top - menuRect.top, window.innerHeight - menuRect.top - subRect.height - 8);
   sub.style.left = `${left}px`;
   sub.style.top = `${Math.max(-menuRect.top + 8, top)}px`;
+  filter?.focus({ preventScroll: true });
+}
+
+/** A "Filter…" field on top of a long submenu: type to narrow it, Enter toggles the first match. */
+function addFilter(sub) {
+  const li = document.createElement('li');
+  li.className = 'tm-filter';
+  li.innerHTML = `<input type="text" placeholder="${escapeHtml(t('Filter'))}" aria-label="${escapeHtml(t('Filter'))}">`;
+  sub.prepend(li);
+  const input = li.querySelector('input');
+  const entries = () => [...sub.querySelectorAll('.tm-entry')];
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    for (const e of entries()) {
+      const label = e.querySelector('.tm-label')?.textContent.toLowerCase() ?? '';
+      e.style.display = !q || label.includes(q) ? '' : 'none';
+    }
+  });
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { ev.preventDefault(); closeTokenMenu(); return; }
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    entries().find(e => e.style.display !== 'none')?.click();
+    input.select();
+  });
+  return input;
 }
 
 function showTokenMenu(token, x, y) {

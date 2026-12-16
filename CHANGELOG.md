@@ -2,6 +2,12 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.28.0] — 2026-12-16
+
+### Added
+- **Never pause** (world setting): the world starts unpaused, and any pause is lifted at once. For tables where the first thing the GM does is unpause.
+- **Filter** in the token menu's conditions submenu: type to narrow the list, Enter toggles the first match. The field is ready to type in when the submenu opens.
+
 ## [0.27.6] — 2026-12-16
 
 ### Changed
