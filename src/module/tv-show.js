@@ -162,6 +162,70 @@ export function handleTvState(msg) {
   renderPill();
 }
 
+/* ---------- the shop board ---------- */
+
+const SHOP_TYPES = ['weapon', 'equipment', 'consumable', 'tool', 'loot', 'container'];
+const COIN_CP = { pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 };
+
+/** "16 gp 5 sp" from copper; at most two coins. */
+function formatPrice(cp) {
+  if (!cp) return '';
+  const parts = [];
+  let rest = Math.round(cp);
+  for (const [coin, value] of [['gp', 100], ['sp', 10], ['cp', 1]]) {
+    const n = Math.floor(rest / value);
+    if (n) parts.push(`${n} ${coin}`);
+    rest -= n * value;
+  }
+  return parts.slice(0, 2).join(' ');
+}
+
+export function shopMarkup(actor) {
+  const m = Number(actor?.getFlag?.(MODULE_ID, 'shopMarkup'));
+  return Number.isFinite(m) ? m : 0;
+}
+
+/** The NPC's inventory as a price board (dnd5e prices; other systems show names only). */
+function shopPayload(actor) {
+  const markup = shopMarkup(actor);
+  const order = (t) => { const i = SHOP_TYPES.indexOf(t); return i < 0 ? 99 : i; };
+  const items = [...(actor.items ?? [])]
+    .filter(i => SHOP_TYPES.includes(i.type) || (!game.system || game.system.id !== 'dnd5e'))
+    .filter(i => !i.getFlag?.(MODULE_ID, 'shopHidden'))
+    .sort((a, b) => order(a.type) - order(b.type) || a.name.localeCompare(b.name))
+    .map(i => {
+      const price = i.system?.price;
+      const cp = (Number(price?.value) || 0) * (COIN_CP[price?.denomination] ?? 100) * (1 + markup / 100);
+      const qty = Number(i.system?.quantity) || 1;
+      return { name: i.name, img: i.img, price: formatPrice(cp), qty: qty > 1 ? qty : 0 };
+    });
+  return { kind: 'shop', name: actor.name, img: actor.img, items };
+}
+
+export function showShop(actor, { toggle = true } = {}) {
+  if (!actor) return;
+  showOnTv({ key: `shop:${actor.uuid}`, title: actor.name, actorId: actor.id, payload: shopPayload(actor) }, { toggle });
+}
+
+/** Sell something (or change a price) and the board on the TV follows. */
+function refreshShop(actor) {
+  if (current?.actorId && actor?.id === current.actorId) showShop(actor, { toggle: false });
+}
+
+async function promptMarkup(actor) {
+  const value = await foundry.applications.api.DialogV2.prompt({
+    window: { title: `${actor.name} — ${tt('Markup')}`, icon: 'fa-solid fa-percent' },
+    content: `<div class="form-group"><label>${esc(tt('Markup'))}</label><div class="form-fields">
+      <input type="number" name="markup" step="5" value="${shopMarkup(actor)}" style="text-align:right"> %</div>
+      <p class="hint">${esc(tt('MarkupHint'))}</p></div>`,
+    ok: { label: game.i18n.localize('Save') || 'Save', callback: (_ev, button) => button.form.elements.markup.value },
+    rejectClose: false
+  });
+  if (value === null || value === undefined || value === '') return;
+  await actor.setFlag(MODULE_ID, 'shopMarkup', Number(value) || 0);
+  refreshShop(actor);
+}
+
 /* ---------- the "On TV" pill ---------- */
 
 const PILL_ID = `${MODULE_ID}-tv-pill`;
@@ -173,7 +237,7 @@ function renderPill() {
   const pdf = current.payload?.kind === 'pdf';
   const pages = current.pageIds?.length > 1 && !pdf ? ` · ${current.pageIndex + 1} / ${current.pageIds.length}`
     : pdf && current.pdfPages ? ` · ${current.pdfPage} / ${current.pdfPages}` : '';
-  const canStep = pages || pdf || current.payload?.kind === 'html';
+  const canStep = pages || pdf || ['html', 'shop'].includes(current.payload?.kind);
   const el = document.createElement('div');
   el.id = PILL_ID;
   el.innerHTML = `
@@ -384,14 +448,23 @@ export function installTvShow() {
   // Right-click any picture in a window, a sheet or the chat (Alt + right-click: the browser's own menu)
   document.addEventListener('contextmenu', onContextMenu, true);
 
-  // Actors sidebar: show the portrait
+  // Actors sidebar: the portrait, or the NPC as a shop
   Hooks.on('getActorContextOptions', (_app, items) => {
     if (!game.user?.isGM) return;
+    const actorOf = (li) => game.actors.get(li?.dataset?.entryId ?? li?.dataset?.documentId);
+    items.push(menuEntry(tt('ShowShop'), 'fa-solid fa-shop', (li) => showShop(actorOf(li))));
+    items.push(menuEntry(tt('Markup'), 'fa-solid fa-percent', (li) => { const a = actorOf(li); if (a) promptMarkup(a); }));
     items.push(menuEntry(tt('ShowPortrait'), 'fa-solid fa-tv', (li) => {
-      const actor = game.actors.get(li?.dataset?.entryId ?? li?.dataset?.documentId);
+      const actor = actorOf(li);
       if (actor?.img) showImage(actor.img, actor.name);
     }));
   });
+
+  // The shop on the TV follows its NPC's inventory
+  for (const hook of ['createItem', 'updateItem', 'deleteItem']) {
+    Hooks.on(hook, (item) => { if (game.user?.isGM) refreshShop(item?.parent); });
+  }
+  Hooks.on('updateActor', (actor) => { if (game.user?.isGM) refreshShop(actor); });
 }
 
 /* =========================================================
@@ -413,9 +486,28 @@ function isForMe(msg) {
   return !payload?.targetUserId || payload.targetUserId === game.user.id;
 }
 
+let showSeq = 0;
+
 export function handleTvShow(msg) {
   if (!isForMe(msg)) return;
   const p = msg.payload;
+  const seq = ++showSeq;
+  // A link may be a picture without a file ending: try it as a picture first.
+  if (p.kind === 'url' && !p.notImage && typeof Image !== 'undefined') {
+    let settled = false;
+    const done = (asImage) => {
+      if (settled || seq !== showSeq) return;
+      settled = true;
+      showSeq--;   // the re-entry below takes this number again
+      handleTvShow({ ...msg, payload: asImage ? { ...p, kind: 'image', caption: '' } : { ...p, notImage: true } });
+    };
+    const probe = new Image();
+    probe.onload = () => done(probe.naturalWidth > 0);
+    probe.onerror = () => done(false);
+    setTimeout(() => done(false), 4000);
+    probe.src = p.src;
+    return;
+  }
   ensureCss();
   document.getElementById(BOX_ID)?.remove();
   const box = document.createElement('div');
@@ -440,6 +532,20 @@ export function handleTvShow(msg) {
     case 'video':
       inner = `<video src="${esc(p.src)}" autoplay loop playsinline></video>`;
       break;
+    case 'shop': {
+      const n = p.items?.length ?? 0;
+      const cols = n > 20 ? 5 : 4;
+      const cards = (p.items ?? []).map(i => `<div class="tm-shop-item">
+          <img src="${esc(i.img)}" alt="">
+          <span class="tm-shop-text"><span class="tm-shop-name">${esc(i.name)}</span>
+          <span class="tm-shop-price">${esc(i.price)}${i.qty ? `<span class="tm-shop-qty"> · ${i.qty}</span>` : ''}</span></span>
+        </div>`).join('');
+      inner = `<div class="tm-tv-scroll tm-shop">
+        <header><img src="${esc(p.img)}" alt=""><h1>${esc(p.name)}</h1></header>
+        <div class="tm-shop-grid" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr))">${cards || `<p>${esc(tt('ShopEmpty'))}</p>`}</div>
+      </div>`;
+      break;
+    }
   }
   box.innerHTML = inner;
   document.body.appendChild(box);
@@ -510,6 +616,17 @@ const CSS = `
 #${BOX_ID} .tm-tv-scroll::-webkit-scrollbar { display: none; }
 #${BOX_ID} .tm-tv-scroll h1 { font-size: 5vh; margin: 0 0 2vh; border: 0; color: #f0d29a; }
 #${BOX_ID} .tm-tv-scroll img { max-width: 100%; }
+#${BOX_ID} .tm-shop { padding: 4vh 3.5vw; }
+#${BOX_ID} .tm-shop header { display: flex; align-items: center; gap: 2vw; margin-bottom: 3vh; }
+#${BOX_ID} .tm-shop header img { width: 10vh; height: 10vh; object-fit: cover; border-radius: 50%; border: 3px solid #d9b77a; }
+#${BOX_ID} .tm-shop header h1 { margin: 0; font-size: 5.5vh; }
+#${BOX_ID} .tm-shop-grid { display: grid; gap: 1.4vh 1.2vw; }
+#${BOX_ID} .tm-shop-item { display: flex; align-items: center; gap: 1vw; padding: 1.1vh 1vw; border-radius: 8px; background: #1f1b24; border: 1px solid #3a3440; min-width: 0; }
+#${BOX_ID} .tm-shop-item img { width: 6vh; height: 6vh; flex: none; object-fit: contain; border: 0; border-radius: 6px; background: #2c2630; }
+#${BOX_ID} .tm-shop-text { display: flex; flex-direction: column; min-width: 0; }
+#${BOX_ID} .tm-shop-name { font-size: 2.4vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#${BOX_ID} .tm-shop-price { font-size: 2.4vh; font-weight: 600; color: #f0d29a; }
+#${BOX_ID} .tm-shop-qty { font-weight: 400; color: #b5aa98; font-size: 2vh; }
 #${BOX_ID} iframe, #${BOX_ID} video { flex: 1; width: 100%; height: 100%; border: 0; background: #1d1a20; }
 #${BOX_ID} .tm-tv-frame { flex: 1; overflow: hidden; position: relative; }
 #${BOX_ID} .tm-tv-frame iframe { position: absolute; left: 0; width: 100%; top: calc(-1 * var(--tm-clip, 0px)); height: calc(100% + var(--tm-clip, 0px)); background: #fff; }

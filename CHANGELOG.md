@@ -2,6 +2,16 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.31.0] — 2026-12-16
+
+### Added — Shop board
+- Right-click an NPC in the Actors sidebar → **Show shop on TV**: the TV shows the shop's name and portrait and its inventory as a grid — icon, name, price (dnd5e prices), quantity when more than one. Features and spells are left out.
+- **Shop markup** (same menu): a percentage on top of the items' prices, e.g. +20 or -10, per shop.
+- The board follows the NPC: sell something (delete it or change the quantity) or change a price, and the TV updates. ◀ ▶ in the On TV pill scroll a long list.
+
+### Changed
+- A link is tried as a picture first, so links to images without a file ending (CDNs, Discord) show as a picture instead of a white web page.
+
 ## [0.30.0] — 2026-12-16
 
 ### Added — Show on TV, part 2

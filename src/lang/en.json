@@ -142,5 +142,9 @@
   "TABLE_MODE.Tv.Browse": "Browse…",
   "TABLE_MODE.Tv.ShowButton": "Show",
   "TABLE_MODE.Tv.OldLink": "Shown on TV instead of this page",
-  "TABLE_MODE.Tv.OldLinkHint": "From an older version. Clear it to show the page itself; new links go through Show on TV… in the Table Mode toolbar."
+  "TABLE_MODE.Tv.OldLinkHint": "From an older version. Clear it to show the page itself; new links go through Show on TV… in the Table Mode toolbar.",
+  "TABLE_MODE.Tv.ShowShop": "Show shop on TV",
+  "TABLE_MODE.Tv.Markup": "Shop markup",
+  "TABLE_MODE.Tv.MarkupHint": "On top of the items' own prices, e.g. 20 for +20 %, -10 for a discount.",
+  "TABLE_MODE.Tv.ShopEmpty": "Nothing for sale."
 }
