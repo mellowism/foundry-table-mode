@@ -31,7 +31,10 @@ export function applySidebarTrim() {
   if (!tabs.length) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = tabs.map(tab => `#sidebar-tabs [data-tab="${tab}"]`).join(',\n') + ' { display: none !important; }';
+  // Hide the tab's list item too, or its empty slot stays in the tab bar.
+  style.textContent = tabs
+    .flatMap(tab => [`#sidebar-tabs [data-tab="${tab}"]`, `#sidebar-tabs li:has(> [data-tab="${tab}"])`])
+    .join(',\n') + ' { display: none !important; }';
   document.head.appendChild(style);
 }
 

@@ -2,6 +2,12 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.27.1] — 2026-12-16
+
+### Fixed
+- Token menu: the Conditions / Movement submenu closed as soon as the pointer reached it, because entries inside the submenu closed it on hover. Only main-menu entries do now.
+- Hidden sidebar tabs no longer leave empty slots: the tab's list item is hidden along with its button.
+
 ## [0.27.0] — 2026-12-16
 
 ### Added — Token menu (GM)

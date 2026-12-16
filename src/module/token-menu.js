@@ -269,7 +269,7 @@ function entryHtml(e, i) {
   return `<li class="${cls}" data-index="${i}">${icon}<span class="tm-label">${escapeHtml(e.label)}</span>${input}${check}${chevron}</li>`;
 }
 
-function renderList(container, entries, onDone) {
+function renderList(container, entries, onDone, { isSub = false } = {}) {
   container.innerHTML = entries.map(entryHtml).join('');
   container.querySelectorAll('.tm-entry').forEach(li => {
     const entry = entries[Number(li.dataset.index)];
@@ -290,7 +290,8 @@ function renderList(container, entries, onDone) {
       li.addEventListener('pointerenter', () => openSubmenu(li, entry));
       return;
     }
-    li.addEventListener('pointerenter', () => closeSubmenu());
+    // Only main-list entries close an open submenu; entries inside it must not.
+    if (!isSub) li.addEventListener('pointerenter', () => closeSubmenu());
     li.addEventListener('click', async () => {
       try { await entry.run?.(); } catch (e) { console.error(`[${MODULE_ID}] token menu`, e); }
       if (entry.keepOpen) {
@@ -317,7 +318,7 @@ function openSubmenu(li, entry) {
   const sub = document.createElement('ul');
   sub.className = 'tm-list tm-sub';
   openMenu.el.appendChild(sub);
-  renderList(sub, entry.submenu(), closeTokenMenu);
+  renderList(sub, entry.submenu(), closeTokenMenu, { isSub: true });
   // Beside the parent entry; flip to the left when there is no room.
   const menuRect = openMenu.el.getBoundingClientRect();
   const liRect = li.getBoundingClientRect();
