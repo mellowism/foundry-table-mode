@@ -81,5 +81,7 @@
   "TABLE_MODE.Settings.Advanced.Label": "Advanced…",
   "TABLE_MODE.Settings.Advanced.Save": "Save",
   "TABLE_MODE.Notifications.PartyMarkerObserver": "Table Mode: {user} can now observe {actor}, so the TV sees through the party marker.",
-  "TABLE_MODE.Notifications.PartyMarkerSourceNone": "Table Mode: no party marker."
+  "TABLE_MODE.Notifications.PartyMarkerSourceNone": "Table Mode: no party marker.",
+  "TABLE_MODE.Settings.TrimUnusedTools.Name": "Hide unused tools",
+  "TABLE_MODE.Settings.TrimUnusedTools.Hint": "Ambient sounds, drawings, placeables, items, tables and cards."
 }

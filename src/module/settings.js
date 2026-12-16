@@ -98,6 +98,14 @@ export function registerSettings() {
     default: true, requiresReload: false
   });
 
+  game.settings.register(MODULE_ID, 'trimUnusedTools', {
+    name: game.i18n.localize('TABLE_MODE.Settings.TrimUnusedTools.Name'),
+    hint: game.i18n.localize('TABLE_MODE.Settings.TrimUnusedTools.Hint'),
+    scope: 'world', config: false, type: Boolean,
+    default: true, requiresReload: false,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.trimUnusedTools`)
+  });
+
   game.settings.register(MODULE_ID, SETTINGS.PRESERVE_SELECTORS, {
     name: game.i18n.localize('TABLE_MODE.Settings.PreserveSelectors.Name'),
     hint: game.i18n.localize('TABLE_MODE.Settings.PreserveSelectors.Hint'),

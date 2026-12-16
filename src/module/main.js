@@ -13,6 +13,7 @@ import {
   onCanvasTeardown as onViewboxCanvasTeardown
 } from './viewbox-controller.js';
 import { onUpdateSceneAudio } from './scene-audio.js';
+import { registerUiTrim, applySidebarTrim, refreshUiTrim } from './ui-trim.js';
 import { registerPlacementRingHooks, refreshPlacementRings, toggleRingsNow } from './placement-rings.js';
 
 registerPlacementRingHooks();
@@ -93,7 +94,11 @@ Hooks.once('init', () => {
   installCursorPatches();
   registerPartyMarkerContextMenu();
   registerPartyMarkerHooks();
+  registerUiTrim();
 });
+
+Hooks.on('renderSidebar', () => applySidebarTrim());
+Hooks.on(`${MODULE_ID}.trimUnusedTools`, () => refreshUiTrim());
 
 Hooks.on('canvasReady', () => {
   adoptPartyMarkerTokens().catch((e) => console.warn(`[${MODULE_ID}] adoptPartyMarkerTokens`, e));
@@ -149,6 +154,7 @@ Hooks.once('ready', () => {
   }
 
   applyUiCleanup();
+  refreshUiTrim();   // getSceneControlButtons may have run before settings existed
 
   // Re-sweep token visibility now that settings are registered. canvasReady
   // can fire before this hook, in which case the early reapplyAll() bailed

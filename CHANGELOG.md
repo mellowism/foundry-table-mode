@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.26.0] — 2026-12-16
+
+### Changed — A new scene starts from silence
+Activating a scene now stops everything that is playing — music, ambience, loop layers and effects — except the new scene's own playlist, which core starts. Before, only the Music channel stopped, so ambience carried over into the next scene.
+
+### Added — Hide unused tools (GM)
+The Ambient Sounds and Drawings scene controls and the Placeables, Items, Rollable Tables and Cards sidebar tabs are hidden for the GM. Tiles stay (Monk's Active Tiles uses them). Turn off under Settings → Table Mode → Advanced… → *Hide unused tools*.
+
 ## [0.25.1] — 2026-12-15
 
 ### Fixed
