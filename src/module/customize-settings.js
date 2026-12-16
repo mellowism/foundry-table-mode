@@ -23,13 +23,15 @@ export class CustomizeSettings extends foundry.applications.api.ApplicationV2 {
       </label>`;
     const menuBoxes = TOKEN_MENU_ITEMS.map(i =>
       box('menu', i.key, menu[i.key] ?? i.on, game.i18n.localize(`TABLE_MODE.Customize.Menu.${i.key}`))).join('');
-    const hideBoxes = HIDEABLE_TOOLS.map(i =>
+    const hideBoxes = (kind) => HIDEABLE_TOOLS.filter(i => i.kind === kind).map(i =>
       box('hide', i.key, hidden[i.key] ?? i.on, game.i18n.localize(`TABLE_MODE.Customize.Hide.${i.key}`))).join('');
     return `
       <fieldset><legend>${game.i18n.localize('TABLE_MODE.Customize.MenuLegend')}</legend>
         <div class="table-mode-check-grid">${menuBoxes}</div></fieldset>
-      <fieldset><legend>${game.i18n.localize('TABLE_MODE.Customize.HideLegend')}</legend>
-        <div class="table-mode-check-grid">${hideBoxes}</div></fieldset>
+      <fieldset><legend>${game.i18n.localize('TABLE_MODE.Customize.HideControlsLegend')}</legend>
+        <div class="table-mode-check-grid">${hideBoxes('control')}</div></fieldset>
+      <fieldset><legend>${game.i18n.localize('TABLE_MODE.Customize.HideTabsLegend')}</legend>
+        <div class="table-mode-check-grid">${hideBoxes('tab')}</div></fieldset>
       <footer class="form-footer"><button type="submit"><i class="fas fa-save"></i> ${game.i18n.localize('TABLE_MODE.Settings.Advanced.Save')}</button></footer>`;
   }
 

@@ -85,7 +85,6 @@
   "TABLE_MODE.Customize.Title": "Customize",
   "TABLE_MODE.Customize.Label": "Customize…",
   "TABLE_MODE.Customize.MenuLegend": "Token menu (right-click; Alt + right-click = Foundry's own)",
-  "TABLE_MODE.Customize.HideLegend": "Hide for the GM",
   "TABLE_MODE.Customize.Menu.tv": "Show / hide on TV",
   "TABLE_MODE.Customize.Menu.hidden": "Hide from players",
   "TABLE_MODE.Customize.Menu.hp": "HP ±",
@@ -126,5 +125,7 @@
   "TABLE_MODE.TokenMenu.Delete": "Delete",
   "TABLE_MODE.TokenMenu.DeleteConfirm": "Delete {names}?",
   "TABLE_MODE.TokenMenu.Spells": "Spells",
-  "TABLE_MODE.Customize.Menu.spells": "Spells (Spell Launcher)"
+  "TABLE_MODE.Customize.Menu.spells": "Spells (Spell Launcher)",
+  "TABLE_MODE.Customize.HideControlsLegend": "Hide in the map tools (left)",
+  "TABLE_MODE.Customize.HideTabsLegend": "Hide in the sidebar (right)"
 }

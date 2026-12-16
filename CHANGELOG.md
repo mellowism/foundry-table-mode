@@ -2,6 +2,11 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.27.3] — 2026-12-16
+
+### Changed
+Customize…: the hide list is split into **map tools (left)** and **sidebar (right)**.
+
 ## [0.27.2] — 2026-12-16
 
 ### Added — Spells in the token menu
