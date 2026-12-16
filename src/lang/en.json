@@ -124,5 +124,7 @@
   "TABLE_MODE.TokenMenu.ConfigureToken": "Configure token",
   "TABLE_MODE.TokenMenu.UseAsPartyMarker": "Use as party marker",
   "TABLE_MODE.TokenMenu.Delete": "Delete",
-  "TABLE_MODE.TokenMenu.DeleteConfirm": "Delete {names}?"
+  "TABLE_MODE.TokenMenu.DeleteConfirm": "Delete {names}?",
+  "TABLE_MODE.TokenMenu.Spells": "Spells",
+  "TABLE_MODE.Customize.Menu.spells": "Spells (Spell Launcher)"
 }

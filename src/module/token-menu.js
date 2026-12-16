@@ -87,6 +87,13 @@ function buildEntries(token) {
         if (!actor) break;
         entries.push({ icon: 'fa-bolt', label: t('Conditions'), submenu: () => conditionEntries(token) });
         break;
+      case 'spells': {
+        // foundry-spell-launcher's palette; its own button sits in the token HUD this menu replaces.
+        const api = game.modules.get('foundry-spell-launcher')?.active ? game.modules.get('foundry-spell-launcher').api : null;
+        if (!api?.openPalette || !actor?.items?.some(i => i.type === 'spell')) break;
+        entries.push({ icon: 'fa-wand-sparkles', label: t('Spells'), run: () => api.openPalette(token, menuPosition()) });
+        break;
+      }
       case 'target': {
         const targeted = token.isTargeted ?? token.targeted?.has(game.user);
         entries.push({
@@ -248,6 +255,12 @@ function ensureMenuStyle() {
 /* ------------------------------------------------------------------ */
 
 let openMenu = null;
+
+/** Screen position just right of the open menu, for windows opened from it. */
+function menuPosition() {
+  const rect = openMenu?.el.getBoundingClientRect();
+  return rect ? { left: rect.right + 8, top: rect.top } : undefined;
+}
 
 export function closeTokenMenu() {
   if (!openMenu) return;

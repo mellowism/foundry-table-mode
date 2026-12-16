@@ -2,6 +2,11 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.27.2] — 2026-12-16
+
+### Added — Spells in the token menu
+**Spells** opens Foundry Spell Launcher's palette for the token (needs Spell Launcher 0.8.3+, and only shows for tokens with spells). Its old button lives in the token HUD, which the token menu replaces. On by default; under Customize….
+
 ## [0.27.1] — 2026-12-16
 
 ### Fixed

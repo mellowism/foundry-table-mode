@@ -9,6 +9,7 @@ export const TOKEN_MENU_ITEMS = [
   { key: 'hidden', on: false },
   { key: 'hp', on: true },
   { key: 'conditions', on: true },
+  { key: 'spells', on: true },
   { key: 'target', on: true },
   { key: 'combat', on: true },
   { key: 'light', on: true },
