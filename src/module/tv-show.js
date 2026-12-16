@@ -27,6 +27,11 @@ function emit(type, payload) {
 /** What the TV shows: { key, title, payload, journalId?, pageIds?, pageIndex? } */
 let current = null;
 
+/** What the TV shows now (read-only use). */
+export function currentShow() {
+  return current;
+}
+
 export function isOnTv(key) {
   return current?.key === key;
 }
@@ -121,7 +126,7 @@ async function pagePayload(page) {
   }
 }
 
-const sortedPages = (journal) => [...(journal?.pages?.contents ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+export const sortedPages = (journal) => [...(journal?.pages?.contents ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
 
 /** Show a journal page (the first one when none is given). Pressing it again hides it. */
 export async function showJournal(journal, pageId = null, { toggle = true } = {}) {
@@ -160,91 +165,6 @@ export function handleTvState(msg) {
   current.pdfPage = msg.payload.page;
   current.pdfPages = msg.payload.pages;
   renderPill();
-}
-
-/* ---------- the shop board: a journal page with item links ---------- */
-
-const COIN_CP = { pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 };
-const ITEM_LINK_RE = /@UUID\[[^\]]*Item\.[^\]]+\]|@Item\[/;
-
-/** "16 gp 5 sp" from copper; at most two coins. */
-function formatPrice(cp) {
-  if (!cp) return '';
-  const parts = [];
-  let rest = Math.round(cp);
-  for (const [coin, value] of [['gp', 100], ['sp', 10], ['cp', 1]]) {
-    const n = Math.floor(rest / value);
-    if (n) parts.push(`${n} ${coin}`);
-    rest -= n * value;
-  }
-  return parts.slice(0, 2).join(' ');
-}
-
-/** A text page is a shop when it links to items (drag items from a compendium into the text). */
-export function isShopPage(page) {
-  return page?.type === 'text' && ITEM_LINK_RE.test(page.text?.content ?? '');
-}
-
-const shopPageOf = (journal) => sortedPages(journal).find(isShopPage) ?? null;
-
-export function shopMarkup(page) {
-  const m = Number(page?.getFlag?.(MODULE_ID, 'shopMarkup'));
-  return Number.isFinite(m) ? m : 0;
-}
-
-/**
- * The board: the page's item links in the order written (secret blocks left out),
- * with each item's own icon and price plus the page's markup; the first person
- * linked on the page is the shopkeeper whose portrait heads the board.
- */
-async function shopPayload(page) {
-  const TextEditor = foundry.applications.ux?.TextEditor?.implementation ?? globalThis.TextEditor;
-  const html = await TextEditor.enrichHTML(page.text?.content ?? '', { secrets: false, relativeTo: page });
-  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
-  const uuids = [...new Set([...doc.querySelectorAll('a.content-link[data-uuid]')].map(el => el.dataset.uuid))];
-  const markup = shopMarkup(page);
-  const items = [];
-  const itemUuids = [];
-  let keeper = null;
-  for (const uuid of uuids) {
-    let d = null;
-    try { d = await fromUuid(uuid); } catch (_) { d = null; }
-    if (!d) continue;
-    if (d.documentName === 'Item') {
-      const price = d.system?.price;
-      const cp = (Number(price?.value) || 0) * (COIN_CP[price?.denomination] ?? 100) * (1 + markup / 100);
-      items.push({ name: d.name, img: d.img, price: formatPrice(cp) });
-      itemUuids.push(uuid);
-    } else if (!keeper && d.documentName === 'Actor') keeper = d;
-  }
-  const name = String(page.name ?? '').replace(/[:\s]+$/, '') || page.parent?.name || '';
-  return { payload: { kind: 'shop', name, img: keeper?.img ?? '', keeper: keeper?.name ?? '', items }, itemUuids };
-}
-
-export async function showShop(page, { toggle = true } = {}) {
-  if (!page) return;
-  const { payload, itemUuids } = await shopPayload(page);
-  showOnTv({ key: `shop:${page.uuid}`, title: payload.name, shopPageUuid: page.uuid, itemUuids, payload }, { toggle });
-}
-
-/** Edit the page (sell = remove a link) or an item's price, and the board on the TV follows. */
-function refreshShopIf(test) {
-  if (!current?.shopPageUuid || !test(current)) return;
-  const page = fromUuidSync(current.shopPageUuid);
-  if (page) showShop(page, { toggle: false });
-}
-
-async function promptMarkup(page) {
-  const value = await foundry.applications.api.DialogV2.prompt({
-    window: { title: `${String(page.name).replace(/[:\s]+$/, '')} — ${tt('Markup')}`, icon: 'fa-solid fa-percent' },
-    content: `<div class="form-group"><label>${esc(tt('Markup'))}</label><div class="form-fields">
-      <input type="number" name="markup" step="5" value="${shopMarkup(page)}" style="text-align:right"> %</div>
-      <p class="hint">${esc(tt('MarkupHint'))}</p></div>`,
-    ok: { label: tt('Save'), callback: (_ev, button) => button.form.elements.markup.value },
-    rejectClose: false
-  });
-  if (value === null || value === undefined || value === '') return;
-  await page.setFlag(MODULE_ID, 'shopMarkup', Number(value) || 0);
 }
 
 /* ---------- the "On TV" pill ---------- */
@@ -333,7 +253,7 @@ function onRenderPageSheet(app, html) {
 
 /* ---------- where "Show on TV" lives ---------- */
 
-function menuEntry(label, icon, run) {
+export function menuEntry(label, icon, run) {
   const html = `<i class="${icon}"></i>`;
   const el = (t) => (t?.jquery ? t[0] : t);
   return isV14()
@@ -341,7 +261,7 @@ function menuEntry(label, icon, run) {
     : { name: label, icon: html, callback: (li) => run(el(li)) };
 }
 
-function currentPageId(app) {
+export function currentPageId(app) {
   const doc = app?.document;
   if (Array.isArray(app?._pages) && Number.isInteger(app.pageIndex)) {
     const id = app._pages[app.pageIndex]?.pageId ?? app._pages[app.pageIndex]?.id;
@@ -352,7 +272,7 @@ function currentPageId(app) {
 }
 
 /** A TV icon in a window's title bar, before the close button; gold while that thing is on the TV. */
-function addHeaderButton(app, html, key, run, { slot = 'tv', icon = 'fa-tv', label: showLabel = null } = {}) {
+export function addHeaderButton(app, html, key, run, { slot = 'tv', icon = 'fa-tv', label: showLabel = null } = {}) {
   const root = html?.jquery ? html[0] : (html instanceof HTMLElement ? html : app.element);
   const header = root?.querySelector?.('.window-header') ?? app.element?.querySelector?.('.window-header');
   if (!header) return;
@@ -422,11 +342,6 @@ function onRenderJournalSheet(app, html) {
   const pageId = currentPageId(app);
   const page = pageId ? doc.pages.get(pageId) : sortedPages(doc)[0];
   addHeaderButton(app, html, page ? `page:${page.uuid}` : null, () => showJournal(doc, currentPageId(app)));
-  if (isShopPage(page)) {
-    addHeaderButton(app, html, `shop:${page.uuid}`, () => showShop(page), { slot: 'shop', icon: 'fa-shop', label: tt('ShowShop') });
-  } else {
-    (html?.jquery ? html[0] : (html instanceof HTMLElement ? html : app.element))?.querySelector?.(`[data-${MODULE_ID}-tv="shop"]`)?.remove();
-  }
 }
 
 export function installTvShow() {
@@ -443,14 +358,6 @@ export function installTvShow() {
     if (!game.user?.isGM) return;
     const journalOf = (li) => game.journal.get(li?.dataset?.entryId ?? li?.dataset?.documentId);
     items.push(menuEntry(tt('ShowToggle'), 'fa-solid fa-tv', (li) => showJournal(journalOf(li))));
-    items.push(menuEntry(tt('ShowShop'), 'fa-solid fa-shop', (li) => {
-      const page = shopPageOf(journalOf(li));
-      if (page) showShop(page); else ui.notifications.info(tt('NotAShop'));
-    }));
-    items.push(menuEntry(tt('Markup'), 'fa-solid fa-percent', (li) => {
-      const page = shopPageOf(journalOf(li));
-      if (page) promptMarkup(page); else ui.notifications.info(tt('NotAShop'));
-    }));
   });
 
   // A journal's page list: right-click a page
@@ -458,10 +365,6 @@ export function installTvShow() {
     if (!game.user?.isGM) return;
     const pageOf = (li) => app.document?.pages?.get(li?.dataset?.pageId ?? li?.closest?.('[data-page-id]')?.dataset?.pageId);
     items.push(menuEntry(tt('ShowToggle'), 'fa-solid fa-tv', (li) => showJournal(app.document, pageOf(li)?.id)));
-    items.push(menuEntry(tt('ShowShop'), 'fa-solid fa-shop', (li) => {
-      const page = pageOf(li);
-      if (isShopPage(page)) showShop(page); else ui.notifications.info(tt('NotAShop'));
-    }));
   });
 
   Hooks.on('renderJournalEntrySheet', onRenderJournalSheet);
@@ -490,10 +393,6 @@ export function installTvShow() {
       if (actor?.img) showImage(actor.img, actor.name);
     }));
   });
-
-  // The shop on the TV follows its page (sell = remove the link) and its items' prices
-  Hooks.on('updateJournalEntryPage', (page) => { if (game.user?.isGM) refreshShopIf(c => c.shopPageUuid === page.uuid); });
-  Hooks.on('updateItem', (item) => { if (game.user?.isGM) refreshShopIf(c => c.itemUuids?.includes(item.uuid)); });
 }
 
 /* =========================================================

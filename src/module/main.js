@@ -28,6 +28,7 @@ registerQuietMove();
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
 import { handleIncomingReload } from './client-actions.js';
 import { installTvShow, handleTvShow, handleTvClear, handleTvNav, handleTvState, resendToTv } from './tv-show.js';
+import { installShop } from './shop.js';
 import { installNoteHud, onCanvasReady as onNoteHudCanvasReady } from './note-hud.js';
 import {
   onDrawNote,
@@ -173,6 +174,7 @@ Hooks.on('updateSetting', (setting) => {
 
 // Show on TV: image window, journal menus, the TV icon in a journal's title bar.
 installTvShow();
+installShop();
 
 
 

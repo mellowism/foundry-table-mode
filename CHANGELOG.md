@@ -2,6 +2,15 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.33.0] — 2026-12-16
+
+### Changed — A shop is a page you choose
+- A page is a shop only when you say so: **Make this page a shop / stop** in the journal's ⋮ menu (or right-click a page in its page list), or **Add shop page** when you right-click a journal. Item links in other pages are just links.
+- A shop page keeps its text as your notes and gets a **shop panel** under it (GM only): drag items in from a compendium, the Items sidebar or a sheet; set **quantity** (0 = sold out, hidden) and **price** per item; **markup**; a **shopkeeper** (drop an actor, or pick a picture). Making a page a shop takes the item links and the first actor link (or picture) already in its text as a start.
+- **Prices:** a written price ("300 gp", "5 sp", "12") is final; empty = the item's own price plus markup; an item without a price is priced by rarity (DMG 2024: common 100, uncommon 400, rare 4 000, very rare 40 000, legendary 200 000 gp; potions and scrolls half).
+- **Fill wares…**: random wares from your item compendiums by kind of shop (apothecary, scribe, smith, general store, magic shop), how many, and up to which rarity.
+- **Show shop on TV** in the panel and as a shop icon in the journal's title bar; the board follows every change.
+
 ## [0.32.0] — 2026-12-16
 
 ### Changed — Shops live in journals
