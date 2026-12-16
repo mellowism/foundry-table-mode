@@ -18,7 +18,7 @@ import { getVttUserId, SETTINGS } from './settings.js';
  *   .set(type, value)     → clamps, saves, returns the new value
  *   .nudge(type, delta)   → adds delta (e.g. dial ticks × 0.02), returns the new value
  *   .toggleMute(type)     → returns true when now muted
- *   .label(type)          → short text for a key/dial title, e.g. "TV Musikk\n60%"
+ *   .label(type)          → short text for a key/dial title, e.g. "TV Music\n60%" (from the lang file)
  * Writes are debounced, so a fast-turning dial produces one save, not dozens.
  */
 
@@ -30,7 +30,11 @@ const CORE_KEYS = {
   interface: 'globalInterfaceVolume'
 };
 
-const LABELS = { music: 'Musikk', environment: 'Ambience', interface: 'Effekter' };
+const LABEL_KEYS = {
+  music: 'TABLE_MODE.TvVolume.Music',
+  environment: 'TABLE_MODE.TvVolume.Ambience',
+  interface: 'TABLE_MODE.TvVolume.Effects'
+};
 const DEFAULT_POSITION = 0.5;
 const WRITE_DELAY_MS = 200;
 
@@ -130,8 +134,10 @@ export function toggleTvMute(type) {
 export function tvVolumeLabel(type) {
   checkType(type);
   const s = pending ?? readState();
-  const pct = s.muted[type] ? 'av' : `${Math.round((s[type] ?? DEFAULT_POSITION) * 100)}%`;
-  return `TV ${LABELS[type]}\n${pct}`;
+  const pct = s.muted[type]
+    ? game.i18n.localize('TABLE_MODE.TvVolume.Off')
+    : `${Math.round((s[type] ?? DEFAULT_POSITION) * 100)}%`;
+  return `${game.i18n.localize(LABEL_KEYS[type])}\n${pct}`;
 }
 
 /** VTT client: write the TV volumes into this client's own core settings. */

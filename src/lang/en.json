@@ -127,5 +127,9 @@
   "TABLE_MODE.TokenMenu.Spells": "Spells",
   "TABLE_MODE.Customize.Menu.spells": "Spells (Spell Launcher)",
   "TABLE_MODE.Customize.HideControlsLegend": "Hide in the map tools (left)",
-  "TABLE_MODE.Customize.HideTabsLegend": "Hide in the sidebar (right)"
+  "TABLE_MODE.Customize.HideTabsLegend": "Hide in the sidebar (right)",
+  "TABLE_MODE.TvVolume.Music": "TV Music",
+  "TABLE_MODE.TvVolume.Ambience": "TV Ambience",
+  "TABLE_MODE.TvVolume.Effects": "TV Effects",
+  "TABLE_MODE.TvVolume.Off": "off"
 }

@@ -2,6 +2,13 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.27.4] — 2026-12-16
+
+### Changed — ready to share
+- TV volume labels (`api.tvVolume.label`) come from the language file: **TV Music / TV Ambience / TV Effects**, "off" when muted. Norwegian (`nb`) translation added for these.
+- New hook **`tableMode.sceneAudioStopped(scene)`**, called on the GM client after a scene is activated and the old sound is stopped (also when nothing had to stop). Lets other modules start sound on scene activation without racing Table Mode.
+- Manifest description no longer D&D-specific. Table Mode works in any system; HP in the token menu shows only for actors with `system.attributes.hp`.
+
 ## [0.27.3] — 2026-12-16
 
 ### Changed
