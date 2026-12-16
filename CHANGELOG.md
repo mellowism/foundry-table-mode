@@ -2,6 +2,11 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.28.1] — 2026-12-16
+
+### Changed
+- README rewritten for a first-time user: what it does, requirements, set-up, features as they are now.
+
 ## [0.28.0] — 2026-12-16
 
 ### Added
