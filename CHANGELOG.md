@@ -2,6 +2,17 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.32.0] — 2026-12-16
+
+### Changed — Shops live in journals
+- **A shop is a journal page with item links.** Drag items from a compendium into the page's text (e.g. under "Wares"); the rest of the page stays your notes. **Show shop on TV** — right-click the journal, a page in its page list, or the new **shop icon** in the journal's title bar (only on pages with item links) — turns the links into the board: each item's own icon and price, in the order written.
+- The first person linked on the page (e.g. the shopkeeper) heads the board with their portrait and name. The page name is the shop's name.
+- **Shop markup** per page (right-click the journal). Items inside a **secret** block are not shown.
+- Sell something by removing its link; change an item's price; the board on the TV follows.
+
+### Removed
+- The NPC-inventory shop from 0.31.0 (Show shop on TV / Shop markup on actors). Actors keep **Show portrait on TV**.
+
 ## [0.31.0] — 2026-12-16
 
 ### Added — Shop board

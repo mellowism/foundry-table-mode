@@ -145,6 +145,8 @@
   "TABLE_MODE.Tv.OldLinkHint": "From an older version. Clear it to show the page itself; new links go through Show on TV… in the Table Mode toolbar.",
   "TABLE_MODE.Tv.ShowShop": "Show shop on TV",
   "TABLE_MODE.Tv.Markup": "Shop markup",
-  "TABLE_MODE.Tv.MarkupHint": "On top of the items' own prices, e.g. 20 for +20 %, -10 for a discount.",
-  "TABLE_MODE.Tv.ShopEmpty": "Nothing for sale."
+  "TABLE_MODE.Tv.MarkupHint": "On top of the items' own prices for this shop, e.g. 20 for +20 %, -10 for a discount.",
+  "TABLE_MODE.Tv.ShopEmpty": "Nothing for sale.",
+  "TABLE_MODE.Tv.NotAShop": "No shop here: drag items from a compendium into a page's text first.",
+  "TABLE_MODE.Tv.Save": "Save"
 }
