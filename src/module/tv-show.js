@@ -1,9 +1,8 @@
 import { MODULE_ID, SOCKET_NAME, MSG } from './socket-protocol.js';
-import { getVttUserId } from './settings.js';
-import { toggleEmbedOnVtt } from './embed-url.js';
+import { getVttUserId, isEmbedClipChromeEnabled } from './settings.js';
 
 /**
- * Show on TV: one thing at a time — an image, a journal page, a PDF — in a large
+ * Show on TV: one thing at a time — an image, a journal page, a PDF, a web page — in a large
  * box over the map on the TV client. The GM sends finished content (enriched HTML,
  * file paths), so the TV user needs no access to the documents.
  *
@@ -41,7 +40,7 @@ function targetUserId() {
 function send() {
   const target = getVttUserId();
   if (!current || !target) return;
-  emit(MSG.TV_SHOW, { ...current.payload, title: current.title, targetUserId: target });
+  emit(MSG.TV_SHOW, { ...current.payload, title: current.title, key: current.key, targetUserId: target });
 }
 
 /** Show something, or hide it when that same thing is on the TV already. */
@@ -78,6 +77,27 @@ function afterChange() {
 const popoutSrc = (app) => (app?.constructor?.name === 'ImagePopout' || app?.options?.classes?.includes?.('image-popout') ? (app.options?.src ?? app.src ?? null) : null);
 const popoutTitle = (app) => app.options?.caption || app.title || '';
 
+const IMAGE_RE = /\.(png|jpe?g|gif|webp|svg|avif|bmp)(\?|#|$)/i;
+const VIDEO_RE = /\.(webm|mp4|m4v|ogv)(\?|#|$)/i;
+const PDF_RE = /\.pdf(\?|#|$)/i;
+
+/** Homebrewery's menu bar is trimmed off the top (setting "Trim Homebrewery menu bar"). */
+function clipTopFor(url) {
+  try { if (isEmbedClipChromeEnabled() && new URL(url, window.location.href).hostname === 'homebrewery.naturalcrit.com') return 90; } catch (_) { /* not a URL */ }
+  return 0;
+}
+
+/** Anything by address: an image, a video, a PDF or a web page. */
+export function showLink(address, title = '') {
+  const src = String(address ?? '').trim();
+  if (!src) return;
+  const name = title || decodeURIComponent(src.split('/').pop().split(/[?#]/)[0]) || src;
+  if (IMAGE_RE.test(src)) return showImage(src, title);
+  if (VIDEO_RE.test(src)) return showOnTv({ key: `video:${src}`, title: name, payload: { kind: 'video', src } });
+  if (PDF_RE.test(src)) return showOnTv({ key: `pdf:${src}`, title: name, payload: { kind: 'pdf', src, page: 1 } });
+  showOnTv({ key: `url:${src}`, title: name, payload: { kind: 'url', src, clipTop: clipTopFor(src) } });
+}
+
 export function showImage(src, title) {
   if (!src) return;
   showOnTv({ key: `image:${src}`, title: title || src.split('/').pop(), payload: { kind: 'image', src, caption: title || '' } });
@@ -93,7 +113,7 @@ async function pagePayload(page) {
     case 'image':
       return { kind: 'image', src: page.src, caption: page.image?.caption || '' };
     case 'pdf':
-      return { kind: 'pdf', src: page.src };
+      return { kind: 'pdf', src: page.src, page: 1 };
     case 'video':
       return { kind: 'video', src: page.src };
     default:
@@ -112,14 +132,9 @@ export async function showJournal(journal, pageId = null, { toggle = true } = {}
   const page = pages[index];
   if (!page) return;
 
-  // A page with an old "Push to TV as iframe" link still shows that link.
+  // A page with an old "Push to TV as iframe" link shows that link.
   const embedUrl = page.getFlag?.(MODULE_ID, 'embedUrl');
-  if (embedUrl) {
-    if (current) clearTv();
-    return toggleEmbedOnVtt(page);
-  }
-
-  const payload = await pagePayload(page);
+  const payload = embedUrl ? { kind: 'url', src: embedUrl, clipTop: clipTopFor(embedUrl) } : await pagePayload(page);
   showOnTv({
     key: `page:${page.uuid}`,
     title: pages.length > 1 ? `${journal.name} — ${page.name}` : journal.name,
@@ -130,13 +145,21 @@ export async function showJournal(journal, pageId = null, { toggle = true } = {}
 /** ◀ ▶ in the pill: the journal's other pages, or scroll long content on the TV. */
 async function step(dir) {
   if (!current) return;
-  if (current.journalId && current.pageIds?.length > 1) {
+  if (current.journalId && current.pageIds?.length > 1 && current.payload?.kind !== 'pdf') {
     const next = current.pageIndex + dir;
     if (next < 0 || next >= current.pageIds.length) return;
     return showJournal(game.journal.get(current.journalId), current.pageIds[next], { toggle: false });
   }
   const target = getVttUserId();
   if (target) emit(MSG.TV_NAV, { dir, targetUserId: target });
+}
+
+/** The TV tells where it is in a PDF ("3 / 12"), for the pill. */
+export function handleTvState(msg) {
+  if (!game.user.isGM || !current || msg.payload?.key !== current.key) return;
+  current.pdfPage = msg.payload.page;
+  current.pdfPages = msg.payload.pages;
+  renderPill();
 }
 
 /* ---------- the "On TV" pill ---------- */
@@ -147,8 +170,10 @@ function renderPill() {
   document.getElementById(PILL_ID)?.remove();
   if (!current || !game.user.isGM) return;
   ensureCss();
-  const pages = current.pageIds?.length > 1 ? ` · ${current.pageIndex + 1} / ${current.pageIds.length}` : '';
-  const canStep = pages || current.payload?.kind === 'html';
+  const pdf = current.payload?.kind === 'pdf';
+  const pages = current.pageIds?.length > 1 && !pdf ? ` · ${current.pageIndex + 1} / ${current.pageIds.length}`
+    : pdf && current.pdfPages ? ` · ${current.pdfPage} / ${current.pdfPages}` : '';
+  const canStep = pages || pdf || current.payload?.kind === 'html';
   const el = document.createElement('div');
   el.id = PILL_ID;
   el.innerHTML = `
@@ -164,6 +189,61 @@ function renderPill() {
     else step(Number(b.dataset.step));
   });
   document.body.appendChild(el);
+}
+
+/* ---------- Show on TV… (toolbar): a link or a file ---------- */
+
+const RECENT_KEY = `${MODULE_ID}.tvRecent`;
+const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch (_) { return []; } };
+
+export async function promptShowOnTv() {
+  if (!game.user?.isGM) return;
+  const list = recent();
+  const content = `
+    <div class="form-group"><label>${esc(tt('LinkOrFile'))}</label>
+      <div class="form-fields"><input type="text" name="address" list="${MODULE_ID}-tv-recent" placeholder="https://homebrewery.naturalcrit.com/share/…" autofocus>
+      <button type="button" data-browse style="flex:0 0 auto;width:auto"><i class="fa-solid fa-folder-open"></i> ${esc(tt('Browse'))}</button></div>
+      <datalist id="${MODULE_ID}-tv-recent">${list.map(a => `<option value="${esc(a)}">`).join('')}</datalist>
+    </div>`;
+  const address = await foundry.applications.api.DialogV2.prompt({
+    window: { title: tt('ShowLink'), icon: 'fa-solid fa-tv' },
+    position: { width: 520 },
+    content,
+    ok: { label: tt('ShowButton'), icon: 'fa-solid fa-tv', callback: (_ev, button) => button.form.elements.address.value },
+    render: (_ev, dialog) => {
+      const el = dialog.element ?? dialog;
+      el.querySelector('[data-browse]')?.addEventListener('click', () => {
+        const FP = foundry.applications.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+        new FP({ type: 'any', callback: (path) => { el.querySelector('[name="address"]').value = path; } }).render(true);
+      });
+    },
+    rejectClose: false
+  });
+  const value = String(address ?? '').trim();
+  if (!value) return;
+  localStorage.setItem(RECENT_KEY, JSON.stringify([value, ...list.filter(a => a !== value)].slice(0, 8)));
+  showLink(value);
+}
+
+/**
+ * The old "Push to TV as iframe" field only shows on pages that still have a link,
+ * so the link can be read and removed. New links go through Show on TV… instead.
+ */
+function onRenderPageSheet(app, html) {
+  if (!game.user?.isGM) return;
+  const page = app?.document;
+  const url = page?.getFlag?.(MODULE_ID, 'embedUrl');
+  if (!url || page.type !== 'text') return;
+  const root = html?.jquery ? html[0] : (html instanceof HTMLElement ? html : app.element);
+  if (!root?.querySelector || root.querySelector(`[data-${MODULE_ID}-embed-url]`)) return;
+  const form = root.querySelector('form') ?? root;
+  const group = document.createElement('div');
+  group.className = 'form-group';
+  group.setAttribute(`data-${MODULE_ID}-embed-url`, '');
+  group.innerHTML = `<label><i class="fa-solid fa-tv"></i> ${esc(tt('OldLink'))}</label>
+    <div class="form-fields"><input type="url" name="flags.${MODULE_ID}.embedUrl" value="${esc(url)}"></div>
+    <p class="hint">${esc(tt('OldLinkHint'))}</p>`;
+  form.insertBefore(group, form.firstChild);
 }
 
 /* ---------- where "Show on TV" lives ---------- */
@@ -289,6 +369,11 @@ export function installTvShow() {
   Hooks.on('renderJournalEntrySheet', onRenderJournalSheet);
   Hooks.on('renderJournalSheet', onRenderJournalSheet);
 
+  // Pages that still carry an old iframe link
+  Hooks.on('renderJournalEntryPageSheet', onRenderPageSheet);
+  Hooks.on('renderJournalPageSheet', onRenderPageSheet);
+  Hooks.on('renderJournalTextPageSheet', onRenderPageSheet);
+
   // TV icon in the image window's title bar too
   Hooks.on('renderImagePopout', (app, html) => {
     if (!game.user?.isGM) return;
@@ -315,6 +400,13 @@ export function installTvShow() {
 
 const BOX_ID = `${MODULE_ID}-tv-box`;
 
+/** A Data path as an address from the site root (route prefix included); full URLs pass through. */
+function route(path) {
+  const s = String(path ?? '');
+  if (/^(https?:|data:|blob:)/i.test(s) || s.startsWith('/')) return s;
+  return foundry.utils?.getRoute ? foundry.utils.getRoute(s) : `/${s}`;
+}
+
 function isForMe(msg) {
   const { payload, senderId } = msg;
   if (senderId === game.user.id) return false;
@@ -338,23 +430,65 @@ export function handleTvShow(msg) {
       inner = `<div class="tm-tv-scroll">${p.heading ? `<h1>${esc(p.heading)}</h1>` : ''}<div class="journal-page-content">${p.html ?? ''}</div></div>`;
       break;
     case 'pdf':
-      inner = `<iframe src="${esc(p.src)}#toolbar=0&navpanes=0&view=Fit" title="${esc(p.title)}"></iframe>`;
+      inner = `<iframe class="tm-tv-pdf" src="${esc(route('scripts/pdfjs/web/viewer.html'))}?file=${encodeURIComponent(route(p.src))}#page=${p.page || 1}&zoom=page-fit&pagemode=none" title="${esc(p.title)}"></iframe>`;
       break;
+    case 'url': {
+      const clip = Math.max(0, Number(p.clipTop) || 0);
+      inner = `<div class="tm-tv-frame" style="--tm-clip:${clip}px"><iframe src="${esc(p.src)}" title="${esc(p.title)}" allow="fullscreen"></iframe></div>`;
+      break;
+    }
     case 'video':
       inner = `<video src="${esc(p.src)}" autoplay loop playsinline></video>`;
       break;
   }
   box.innerHTML = inner;
   document.body.appendChild(box);
+  if (p.kind === 'pdf') setupPdf(box.querySelector('iframe'), p.key);
 }
+
+/**
+ * Foundry ships PDF.js (scripts/pdfjs): one page at a time, fitted to the box, no toolbar.
+ * Same origin, so the viewer can be set up from here. Tells the GM which page shows.
+ */
+function setupPdf(iframe, key) {
+  iframe?.addEventListener('load', async () => {
+    try {
+      const win = iframe.contentWindow;
+      const doc = iframe.contentDocument;
+      const style = doc.createElement('style');
+      style.textContent = '.toolbar, #toolbarContainer, #sidebarContainer, #secondaryToolbar, .findbar, #loadingBar { display: none !important; } #viewerContainer { top: 0 !important; inset: 0 !important; } body, #viewerContainer { background: #1d1a20 !important; } .pdfViewer .page { border: 0 !important; margin: 0 auto !important; }';
+      doc.head.appendChild(style);
+      const app = win.PDFViewerApplication;
+      if (!app) return;
+      await app.initializedPromise;
+      const report = () => emit(MSG.TV_STATE, { key, page: app.page, pages: app.pagesCount });
+      app.eventBus.on('pagesinit', () => {
+        try { app.pdfViewer.scrollMode = 3; app.pdfViewer.currentScaleValue = 'page-fit'; } catch (_) { /* older PDF.js */ }
+        report();
+      });
+      app.eventBus.on('pagechanging', report);
+      pdfApp = app;
+    } catch (e) {
+      console.warn(`[${MODULE_ID}] PDF viewer setup failed`, e);
+    }
+  });
+}
+
+let pdfApp = null;
 
 export function handleTvClear(msg) {
   if (!isForMe(msg)) return;
   document.getElementById(BOX_ID)?.remove();
+  pdfApp = null;
 }
 
 export function handleTvNav(msg) {
   if (!isForMe(msg)) return;
+  if (pdfApp && document.querySelector(`#${BOX_ID} .tm-tv-pdf`)) {
+    const next = (pdfApp.page ?? 1) + Math.sign(msg.payload.dir || 1);
+    if (next >= 1 && next <= (pdfApp.pagesCount ?? next)) pdfApp.page = next;
+    return;
+  }
   const scroller = document.querySelector(`#${BOX_ID} .tm-tv-scroll`);
   if (scroller) scroller.scrollBy({ top: Math.sign(msg.payload.dir || 1) * scroller.clientHeight * 0.85, behavior: 'smooth' });
 }
@@ -367,14 +501,18 @@ const CSS = `
 #${BOX_ID} { position: fixed; z-index: 90; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(78vw, 1500px); height: 84vh; box-sizing: border-box; display: flex; overflow: hidden;
   background: rgba(20, 18, 24, 0.96); border: 2px solid #b8955a; border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7); color: #ece4d6; }
-#${BOX_ID} figure { margin: 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; padding: 2.5vh; min-height: 0; }
-#${BOX_ID} figure img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border: 0; }
+#${BOX_ID}.tm-tv-image { width: auto; height: auto; }
+#${BOX_ID} figure { margin: 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; padding: 1.5vh; min-height: 0; }
+#${BOX_ID} figure img { height: 74vh; width: auto; max-width: 74vw; object-fit: contain; border: 0; image-rendering: auto; }
+#${BOX_ID} figure:has(figcaption) img { height: 68vh; }
 #${BOX_ID} figcaption { font-size: 3vh; color: #f0d29a; }
 #${BOX_ID} .tm-tv-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 5vh 6vw; font-size: 2.6vh; line-height: 1.5; }
 #${BOX_ID} .tm-tv-scroll::-webkit-scrollbar { display: none; }
 #${BOX_ID} .tm-tv-scroll h1 { font-size: 5vh; margin: 0 0 2vh; border: 0; color: #f0d29a; }
 #${BOX_ID} .tm-tv-scroll img { max-width: 100%; }
 #${BOX_ID} iframe, #${BOX_ID} video { flex: 1; width: 100%; height: 100%; border: 0; background: #1d1a20; }
+#${BOX_ID} .tm-tv-frame { flex: 1; overflow: hidden; position: relative; }
+#${BOX_ID} .tm-tv-frame iframe { position: absolute; left: 0; width: 100%; top: calc(-1 * var(--tm-clip, 0px)); height: calc(100% + var(--tm-clip, 0px)); background: #fff; }
 #${PILL_ID} { position: fixed; z-index: 100; top: 52px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
   padding: 4px 6px 4px 12px; border-radius: 18px; background: rgba(29, 26, 34, 0.96); border: 1px solid #b8955a; color: #ece4d6; font-size: 14px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); max-width: 60vw; }

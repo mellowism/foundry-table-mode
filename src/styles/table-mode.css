@@ -74,16 +74,6 @@ body.table-mode-fog-paint-active canvas#board {
 }
 
 /* Embed URL section in journal page edit form */
-.table-mode-embed-url-section {
-  border: 1px solid rgba(255, 193, 7, 0.4);
-  border-radius: 4px;
-  padding: 8px;
-  margin-bottom: 10px;
-  background: rgba(255, 193, 7, 0.05);
-}
-.table-mode-embed-url-section label {
-  font-weight: bold;
-}
 
 /* Iframe inside a Foundry ApplicationV2 window */
 .table-mode-embed-frame .window-content,

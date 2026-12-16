@@ -14,7 +14,6 @@
   "TABLE_MODE.Notifications.NoVttUser": "Table Mode: no VTT user selected. Set one in module settings first.",
   "TABLE_MODE.Notifications.Synced": "Table Mode: viewport synced to VTT.",
   "TABLE_MODE.Notifications.ReloadSent": "Table Mode: reload command sent to VTT client.",
-  "TABLE_MODE.Journal.Toggle": "Show / Hide on VTT",
   "TABLE_MODE.NoteHud.ToggleVis": "Toggle Player Visibility",
   "TABLE_MODE.Controls.ToggleAllTokens": "Show / hide all tokens on TV",
   "TABLE_MODE.Controls.FogBrush": "Fog brush",
@@ -43,12 +42,6 @@
   "TABLE_MODE.Notifications.BulkToggleFailed": "Table Mode: bulk note toggle failed — see console.",
   "TABLE_MODE.Notifications.NotesHidden": "Table Mode: hidden {count} note target(s) from players.",
   "TABLE_MODE.Notifications.NotesShown": "Table Mode: shown {count} note target(s) to players.",
-  "TABLE_MODE.EmbedUrl.FieldLabel": "Push to TV as iframe (overrides journal push)",
-  "TABLE_MODE.EmbedUrl.FieldHint": "When set, the TV-icon pushes this URL as a full-screen iframe instead of opening the journal sheet on the VTT client. Use Homebrewery share links, image URLs, or any embeddable page.",
-  "TABLE_MODE.EmbedUrl.NoUrlSet": "Table Mode: no embed URL set on this page.",
-  "TABLE_MODE.EmbedUrl.NothingToReload": "Table Mode: no active TV embed to reload.",
-  "TABLE_MODE.EmbedUrl.Reloaded": "Table Mode: TV embed reloaded.",
-  "TABLE_MODE.EmbedFrame.DefaultTitle": "Table Mode — Embed",
   "TABLE_MODE.Settings.EmbedClipHostChrome.Name": "Trim Homebrewery menu bar",
   "TABLE_MODE.Settings.EmbedClipHostChrome.Hint": "Turn off briefly if a Homebrewery pop-up needs closing.",
   "TABLE_MODE.Settings.PreserveSelectors.Name": "Keep visible on TV (CSS selectors)",
@@ -143,5 +136,11 @@
   "TABLE_MODE.Tv.Next": "Forward",
   "TABLE_MODE.Tv.Hide": "Hide from TV",
   "TABLE_MODE.Tv.Clear": "Clear TV",
-  "TABLE_MODE.Tv.ShowPortrait": "Show portrait on TV"
+  "TABLE_MODE.Tv.ShowPortrait": "Show portrait on TV",
+  "TABLE_MODE.Tv.ShowLink": "Show on TV…",
+  "TABLE_MODE.Tv.LinkOrFile": "Link or file",
+  "TABLE_MODE.Tv.Browse": "Browse…",
+  "TABLE_MODE.Tv.ShowButton": "Show",
+  "TABLE_MODE.Tv.OldLink": "Shown on TV instead of this page",
+  "TABLE_MODE.Tv.OldLinkHint": "From an older version. Clear it to show the page itself; new links go through Show on TV… in the Table Mode toolbar."
 }

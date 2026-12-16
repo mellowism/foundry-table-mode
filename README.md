@@ -35,7 +35,7 @@ The TV now shows the map only. Everything below is done from the GM's computer.
 - **Fog brush:** paint to reveal fog of war on the TV; **Reset fog** in the same window.
 - **Party marker:** drag the actor you pick under **Party marker** (e.g. a Party actor) onto the map: its vision reveals the map on the TV while the token itself stays hidden.
 - **Placement rings:** when a combat is set up (before Begin Combat), the TV shows a ring under each visible combatant — red hostile, blue friendly — so players know where to put their minis. `api.toggleRings()` shows them any time.
-- **Show on TV:** images, journal pages and PDFs appear in a large box over the map on the TV, one thing at a time. Right-click a picture in a journal, sheet or the chat, an actor (its portrait) or a journal in the sidebar, or press the TV icon in a journal's or image window's title bar. While something is shown, a small **On TV** pill at the top of your screen turns pages (◀ ▶) and hides it (✕); **Clear TV** in the toolbar does the same. The TV user needs no access to the journal.
+- **Show on TV:** images, journal pages and PDFs appear in a large box over the map on the TV, one thing at a time. Right-click a picture in a journal, sheet or the chat, an actor (its portrait) or a journal in the sidebar, or press the TV icon in a journal's or image window's title bar. **Show on TV…** in the toolbar takes a link (e.g. a Homebrewery handout) or a file (image, PDF, video). PDFs show one page at a time. While something is shown, a small **On TV** pill at the top of your screen turns pages (◀ ▶, "3 / 12") and hides it (✕); **Clear TV** in the toolbar does the same. The TV user needs no access to the journal.
 - **Reload TV** when the TV's browser has gone stale.
 
 **The GM**

@@ -16,5 +16,6 @@ export const MSG = {
   NOTE_HOVER: 'note.hover',
   TV_SHOW: 'tv.show',
   TV_CLEAR: 'tv.clear',
-  TV_NAV: 'tv.nav'
+  TV_NAV: 'tv.nav',
+  TV_STATE: 'tv.state'
 };

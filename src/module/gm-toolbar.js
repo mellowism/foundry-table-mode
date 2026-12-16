@@ -3,7 +3,7 @@ import { toggleViewbox, isEnabled as isViewboxEnabled } from './viewbox-controll
 import { reloadVtt } from './client-actions.js';
 import { toggleAllTokensOnVtt } from './vtt-token-hide.js';
 import { toggleBrush, isBrushSpawned } from './fog-brush.js';
-import { clearTv } from './tv-show.js';
+import { clearTv, promptShowOnTv } from './tv-show.js';
 
 function t(key) { return game.i18n.localize(key); }
 
@@ -51,6 +51,13 @@ export function registerSceneControls() {
           icon: 'fas fa-user-secret',
           button: true,
           onChange: () => toggleAllTokensOnVtt()
+        },
+        showOnTv: {
+          name: 'showOnTv',
+          title: t('TABLE_MODE.Tv.ShowLink'),
+          icon: 'fas fa-tv',
+          button: true,
+          onChange: () => promptShowOnTv()
         },
         clearTv: {
           name: 'clearTv',

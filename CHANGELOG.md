@@ -2,6 +2,20 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.30.0] — 2026-12-16
+
+### Added — Show on TV, part 2
+- **Show on TV…** in the Table Mode toolbar: paste a link (Homebrewery, a web page) or **Browse…** for a file (image, PDF, video). Recent ones are offered in the field.
+- **PDFs one page at a time**, fitted to the box, without a toolbar (Foundry's own PDF.js). ◀ ▶ in the On TV pill turn the pages, and the pill shows "3 / 12".
+- Web pages show **in the same box** as everything else (Homebrewery's menu bar is still trimmed by *Trim Homebrewery menu bar*).
+
+### Changed
+- Pictures fill the box: a small portrait is shown large, and the box fits around it instead of leaving empty space.
+
+### Removed
+- The **"Push to TV as iframe" field** on every text page. Pages that already have a link keep the field (to read or clear it) and still show that link; new links go through Show on TV….
+- The separate embed window on the TV.
+
 ## [0.29.1] — 2026-12-16
 
 ### Added

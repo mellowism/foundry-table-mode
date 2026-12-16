@@ -27,7 +27,7 @@ Hooks.on(`${MODULE_ID}.viewRotationSetting`, onViewRotationSettingChange);
 registerQuietMove();
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
 import { handleIncomingReload } from './client-actions.js';
-import { installTvShow, handleTvShow, handleTvClear, handleTvNav, resendToTv } from './tv-show.js';
+import { installTvShow, handleTvShow, handleTvClear, handleTvNav, handleTvState, resendToTv } from './tv-show.js';
 import { installNoteHud, onCanvasReady as onNoteHudCanvasReady } from './note-hud.js';
 import {
   onDrawNote,
@@ -37,12 +37,6 @@ import {
   reapplyAllNoteLabels,
   onCanvasReady as onNoteLabelsCanvasReady
 } from './note-labels.js';
-import {
-  onRenderJournalPageSheet as onRenderEmbedPageSheet,
-  handleEmbedOpen,
-  handleEmbedClose,
-  handleEmbedReload
-} from './embed-url.js';
 import {
   onCanvasReady as onHideGmCursorCanvasReady,
   onSettingChange as onHideGmCursorSettingChange,
@@ -133,12 +127,8 @@ Hooks.once('ready', () => {
           handleTvClear(msg); break;
         case MSG.TV_NAV:
           handleTvNav(msg); break;
-        case MSG.EMBED_OPEN:
-          handleEmbedOpen(msg); break;
-        case MSG.EMBED_CLOSE:
-          handleEmbedClose(msg); break;
-        case MSG.EMBED_RELOAD:
-          handleEmbedReload(msg); break;
+        case MSG.TV_STATE:
+          handleTvState(msg); break;
         case MSG.NOTE_HOVER:
           handleNoteHover(msg); break;
       }
@@ -184,10 +174,6 @@ Hooks.on('updateSetting', (setting) => {
 // Show on TV: image window, journal menus, the TV icon in a journal's title bar.
 installTvShow();
 
-// Page-sheet UI: inject "TV Embed URL" field on text page sheets
-Hooks.on('renderJournalTextPageSheet', onRenderEmbedPageSheet);
-Hooks.on('renderJournalPageSheet', onRenderEmbedPageSheet);
-Hooks.on('renderJournalEntryPageSheet', onRenderEmbedPageSheet);
 
 
 // VTT Token Hide — default-on-create + per-token HUD button + sprite hiding on VTT
