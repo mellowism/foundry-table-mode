@@ -2,6 +2,11 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.27.6] — 2026-12-16
+
+### Changed
+Token menu → **Spells** finds Spell Launcher under its new name, **Mellow Spell Launcher** (`mellow-spell-launcher`, 0.9.0+); the old id still works.
+
 ## [0.27.5] — 2026-12-16
 
 ### Removed

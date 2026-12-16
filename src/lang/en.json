@@ -125,7 +125,7 @@
   "TABLE_MODE.TokenMenu.Delete": "Delete",
   "TABLE_MODE.TokenMenu.DeleteConfirm": "Delete {names}?",
   "TABLE_MODE.TokenMenu.Spells": "Spells",
-  "TABLE_MODE.Customize.Menu.spells": "Spells (Spell Launcher)",
+  "TABLE_MODE.Customize.Menu.spells": "Spells (Mellow Spell Launcher)",
   "TABLE_MODE.Customize.HideControlsLegend": "Hide in the map tools (left)",
   "TABLE_MODE.Customize.HideTabsLegend": "Hide in the sidebar (right)",
   "TABLE_MODE.TvVolume.Music": "TV Music",

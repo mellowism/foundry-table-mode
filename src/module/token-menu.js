@@ -88,8 +88,9 @@ function buildEntries(token) {
         entries.push({ icon: 'fa-bolt', label: t('Conditions'), submenu: () => conditionEntries(token) });
         break;
       case 'spells': {
-        // foundry-spell-launcher's palette; its own button sits in the token HUD this menu replaces.
-        const api = game.modules.get('foundry-spell-launcher')?.active ? game.modules.get('foundry-spell-launcher').api : null;
+        // Mellow Spell Launcher's palette (id until 0.8.4: foundry-spell-launcher); its own button sits in the token HUD this menu replaces.
+        const launcher = ['mellow-spell-launcher', 'foundry-spell-launcher'].map(id => game.modules.get(id)).find(m => m?.active);
+        const api = launcher?.api ?? null;
         if (!api?.openPalette || !actor?.items?.some(i => i.type === 'spell')) break;
         entries.push({ icon: 'fa-wand-sparkles', label: t('Spells'), run: () => api.openPalette(token, menuPosition()) });
         break;
