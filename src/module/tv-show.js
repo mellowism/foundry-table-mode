@@ -69,9 +69,14 @@ export function resendToTv() {
 function afterChange() {
   renderPill();
   for (const app of foundry.applications.instances?.values?.() ?? []) {
-    if (app.document?.documentName === 'JournalEntry' && app.rendered) app.render(false);
+    if (!app.rendered) continue;
+    if (app.document?.documentName === 'JournalEntry') app.render(false);
+    else if (popoutSrc(app)) addHeaderButton(app, app.element, `image:${popoutSrc(app)}`, () => showImage(popoutSrc(app), popoutTitle(app)));
   }
 }
+
+const popoutSrc = (app) => (app?.constructor?.name === 'ImagePopout' || app?.options?.classes?.includes?.('image-popout') ? (app.options?.src ?? app.src ?? null) : null);
+const popoutTitle = (app) => app.options?.caption || app.title || '';
 
 export function showImage(src, title) {
   if (!src) return;
@@ -181,18 +186,13 @@ function currentPageId(app) {
   return direct && doc?.pages?.get(direct) ? direct : null;
 }
 
-/** The TV icon in a journal's title bar: show / hide the page that's open. */
-function onRenderJournalSheet(app, html) {
-  if (!game.user.isGM) return;
-  const doc = app?.document;
-  if (doc?.documentName !== 'JournalEntry') return;
+/** A TV icon in a window's title bar, before the close button; gold while that thing is on the TV. */
+function addHeaderButton(app, html, key, run) {
   const root = html?.jquery ? html[0] : (html instanceof HTMLElement ? html : app.element);
   const header = root?.querySelector?.('.window-header') ?? app.element?.querySelector?.('.window-header');
   if (!header) return;
   header.querySelector(`[data-${MODULE_ID}-tv]`)?.remove();
-  const pageId = currentPageId(app);
-  const page = pageId ? doc.pages.get(pageId) : sortedPages(doc)[0];
-  const on = !!page && isOnTv(`page:${page.uuid}`);
+  const on = !!key && isOnTv(key);
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.setAttribute(`data-${MODULE_ID}-tv`, '');
@@ -201,13 +201,62 @@ function onRenderJournalSheet(app, html) {
   const label = on ? tt('HideFromTv') : tt('Show');
   btn.setAttribute('aria-label', label);
   btn.setAttribute('data-tooltip', label);
-  btn.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    showJournal(doc, currentPageId(app));
-  });
+  btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); run(); });
   const close = header.querySelector('[data-action="close"]');
   if (close) header.insertBefore(btn, close); else header.appendChild(btn);
+}
+
+/* ---------- right-click on any image ---------- */
+
+const IMG_MENU_ID = `${MODULE_ID}-tv-imgmenu`;
+
+function closeImageMenu() {
+  document.getElementById(IMG_MENU_ID)?.remove();
+}
+
+/** The image a right-click is on, if it's one worth showing: in a window, a sheet or the chat. */
+function imageAt(target) {
+  const img = target?.closest?.('img');
+  if (!img?.getAttribute('src')) return null;
+  if (img.closest('#board, canvas, .directory-item, .directory-list, #hotbar, #scene-controls, #players, nav')) return null;
+  // Rows with menus of their own (dnd5e items, effects, documents) keep them.
+  if (img.closest('[data-item-id], [data-effect-id], [data-entry-id], [data-activity-id], .item-list, .items-list, .inventory, .effects-list, .context-menu')) return null;
+  if (!img.closest('.application, .app, .window-app, #chat-log, .chat-message, .journal-entry-page, #sidebar')) return null;
+  const rect = img.getBoundingClientRect?.();
+  if (rect?.width && rect.width < 48 && rect.height < 48) return null;   // icons, not pictures
+  return img;
+}
+
+function onContextMenu(ev) {
+  if (!game.user?.isGM || ev.altKey) return;
+  const img = imageAt(ev.target);
+  if (!img) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  closeImageMenu();
+  ensureCss();
+  const src = img.getAttribute('src');
+  const title = img.getAttribute('alt') || img.getAttribute('title') || img.dataset.tooltip || '';
+  const on = isOnTv(`image:${src}`);
+  const menu = document.createElement('div');
+  menu.id = IMG_MENU_ID;
+  menu.innerHTML = `<button type="button"><i class="fa-solid fa-tv"></i> ${esc(on ? tt('HideFromTv') : tt('Show'))}</button>`;
+  menu.style.left = `${Math.min(ev.clientX, window.innerWidth - 200)}px`;
+  menu.style.top = `${Math.min(ev.clientY, window.innerHeight - 50)}px`;
+  menu.querySelector('button').addEventListener('click', () => { closeImageMenu(); showImage(src, title); });
+  document.body.appendChild(menu);
+  const away = (e) => { if (!menu.contains(e.target)) { closeImageMenu(); document.removeEventListener('pointerdown', away, true); } };
+  setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
+}
+
+/** The TV icon in a journal's title bar: show / hide the page that's open. */
+function onRenderJournalSheet(app, html) {
+  if (!game.user.isGM) return;
+  const doc = app?.document;
+  if (doc?.documentName !== 'JournalEntry') return;
+  const pageId = currentPageId(app);
+  const page = pageId ? doc.pages.get(pageId) : sortedPages(doc)[0];
+  addHeaderButton(app, html, page ? `page:${page.uuid}` : null, () => showJournal(doc, currentPageId(app)));
 }
 
 export function installTvShow() {
@@ -239,6 +288,25 @@ export function installTvShow() {
 
   Hooks.on('renderJournalEntrySheet', onRenderJournalSheet);
   Hooks.on('renderJournalSheet', onRenderJournalSheet);
+
+  // TV icon in the image window's title bar too
+  Hooks.on('renderImagePopout', (app, html) => {
+    if (!game.user?.isGM) return;
+    const src = app.options?.src ?? app.src;
+    if (src) addHeaderButton(app, html, `image:${src}`, () => showImage(src, popoutTitle(app)));
+  });
+
+  // Right-click any picture in a window, a sheet or the chat (Alt + right-click: the browser's own menu)
+  document.addEventListener('contextmenu', onContextMenu, true);
+
+  // Actors sidebar: show the portrait
+  Hooks.on('getActorContextOptions', (_app, items) => {
+    if (!game.user?.isGM) return;
+    items.push(menuEntry(tt('ShowPortrait'), 'fa-solid fa-tv', (li) => {
+      const actor = game.actors.get(li?.dataset?.entryId ?? li?.dataset?.documentId);
+      if (actor?.img) showImage(actor.img, actor.name);
+    }));
+  });
 }
 
 /* =========================================================
@@ -311,6 +379,11 @@ const CSS = `
   padding: 4px 6px 4px 12px; border-radius: 18px; background: rgba(29, 26, 34, 0.96); border: 1px solid #b8955a; color: #ece4d6; font-size: 14px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); max-width: 60vw; }
 #${PILL_ID} > i { color: #f0c674; }
+#${IMG_MENU_ID} { position: fixed; z-index: 10001; padding: 4px; border-radius: 6px; background: rgba(22, 20, 26, 0.97);
+  border: 1px solid #5a5060; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+#${IMG_MENU_ID} button { display: flex; align-items: center; gap: 8px; width: auto; height: 32px; padding: 0 12px; border: 0; background: transparent;
+  color: #e8e2d8; font-size: 14px; white-space: nowrap; cursor: pointer; }
+#${IMG_MENU_ID} button:hover { background: rgba(240, 198, 116, 0.15); color: #f0c674; }
 #${PILL_ID} .tm-tv-pill-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #${PILL_ID} button { flex: 0 0 28px; width: 28px; height: 28px; padding: 0; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 `;

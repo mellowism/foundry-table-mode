@@ -2,6 +2,13 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.29.1] — 2026-12-16
+
+### Added
+- **Right-click a picture** in a journal, a sheet or the chat → **Show on TV**, without opening it first (Alt + right-click gives the browser's own menu). Item and effect rows keep their own menus; small icons are left alone.
+- The **TV icon** sits in the image window's title bar too, as on journals, gold while that image is on the TV.
+- **Show portrait on TV** when you right-click an actor in the sidebar.
+
 ## [0.29.0] — 2026-12-16
 
 ### Added — Show on TV

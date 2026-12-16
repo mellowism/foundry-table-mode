@@ -142,5 +142,6 @@
   "TABLE_MODE.Tv.Prev": "Back",
   "TABLE_MODE.Tv.Next": "Forward",
   "TABLE_MODE.Tv.Hide": "Hide from TV",
-  "TABLE_MODE.Tv.Clear": "Clear TV"
+  "TABLE_MODE.Tv.Clear": "Clear TV",
+  "TABLE_MODE.Tv.ShowPortrait": "Show portrait on TV"
 }
