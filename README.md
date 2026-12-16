@@ -35,7 +35,7 @@ The TV now shows the map only. Everything below is done from the GM's computer.
 - **Fog brush:** paint to reveal fog of war on the TV; **Reset fog** in the same window.
 - **Party marker:** drag the actor you pick under **Party marker** (e.g. a Party actor) onto the map: its vision reveals the map on the TV while the token itself stays hidden.
 - **Placement rings:** when a combat is set up (before Begin Combat), the TV shows a ring under each visible combatant — red hostile, blue friendly — so players know where to put their minis. `api.toggleRings()` shows them any time.
-- **Push to TV:** the TV icon on a journal page shows it on the TV (**Show / Hide on VTT**). A page can carry a web address instead, e.g. a shop sign or a Homebrewery handout, which the TV then shows full-screen.
+- **Show on TV:** images, journal pages and PDFs appear in a large box over the map on the TV, one thing at a time. Use **Show on TV** in an image window (portraits, item and chat images), right-click a journal or a page, or press the TV icon in a journal's title bar. While something is shown, a small **On TV** pill at the top of your screen turns pages (◀ ▶) and hides it (✕); **Clear TV** in the toolbar does the same. The TV user needs no access to the journal.
 - **Reload TV** when the TV's browser has gone stale.
 
 **The GM**

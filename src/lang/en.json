@@ -134,5 +134,13 @@
   "TABLE_MODE.TvVolume.Off": "off",
   "TABLE_MODE.Settings.NeverPause.Name": "Never pause",
   "TABLE_MODE.Settings.NeverPause.Hint": "Start unpaused, and lift any pause at once.",
-  "TABLE_MODE.TokenMenu.Filter": "Filter…"
+  "TABLE_MODE.TokenMenu.Filter": "Filter…",
+  "TABLE_MODE.Tv.Show": "Show on TV",
+  "TABLE_MODE.Tv.ShowToggle": "Show / hide on TV",
+  "TABLE_MODE.Tv.HideFromTv": "Hide from TV",
+  "TABLE_MODE.Tv.OnTv": "On TV",
+  "TABLE_MODE.Tv.Prev": "Back",
+  "TABLE_MODE.Tv.Next": "Forward",
+  "TABLE_MODE.Tv.Hide": "Hide from TV",
+  "TABLE_MODE.Tv.Clear": "Clear TV"
 }

@@ -27,14 +27,7 @@ Hooks.on(`${MODULE_ID}.viewRotationSetting`, onViewRotationSettingChange);
 registerQuietMove();
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
 import { handleIncomingReload } from './client-actions.js';
-import {
-  onRenderJournalSheet,
-  onVttJournalClose,
-  onVttJournalRender,
-  handleJournalOpen,
-  handleJournalClose,
-  handleJournalState
-} from './journal-push.js';
+import { installTvShow, handleTvShow, handleTvClear, handleTvNav, resendToTv } from './tv-show.js';
 import { installNoteHud, onCanvasReady as onNoteHudCanvasReady } from './note-hud.js';
 import {
   onDrawNote,
@@ -131,15 +124,15 @@ Hooks.once('ready', () => {
         case MSG.VIEWBOX_CLEAR:
           handleIncomingViewbox(msg); break;
         case MSG.CLIENT_HELLO:
-          handleClientHello(msg); break;
+          handleClientHello(msg); resendToTv(); break;
         case MSG.CLIENT_RELOAD:
           handleIncomingReload(msg); break;
-        case MSG.JOURNAL_OPEN:
-          handleJournalOpen(msg); break;
-        case MSG.JOURNAL_CLOSE:
-          handleJournalClose(msg); break;
-        case MSG.JOURNAL_STATE:
-          handleJournalState(msg); break;
+        case MSG.TV_SHOW:
+          handleTvShow(msg); break;
+        case MSG.TV_CLEAR:
+          handleTvClear(msg); break;
+        case MSG.TV_NAV:
+          handleTvNav(msg); break;
         case MSG.EMBED_OPEN:
           handleEmbedOpen(msg); break;
         case MSG.EMBED_CLOSE:
@@ -188,25 +181,14 @@ Hooks.on('updateSetting', (setting) => {
 });
 
 
-// Journal header button — inject on render. Try several hook names for V13 variants.
-Hooks.on('renderJournalSheet', (app, html) => {
-  onRenderJournalSheet(app, html);
-  onVttJournalRender(app);
-});
-Hooks.on('renderJournalEntrySheet', (app, html) => {
-  onRenderJournalSheet(app, html);
-  onVttJournalRender(app);
-});
-Hooks.on('renderJournalPageSheet', onRenderJournalSheet);
+// Show on TV: image window, journal menus, the TV icon in a journal's title bar.
+installTvShow();
 
 // Page-sheet UI: inject "TV Embed URL" field on text page sheets
 Hooks.on('renderJournalTextPageSheet', onRenderEmbedPageSheet);
 Hooks.on('renderJournalPageSheet', onRenderEmbedPageSheet);
 Hooks.on('renderJournalEntryPageSheet', onRenderEmbedPageSheet);
 
-// VTT-side: detect user-initiated close so we can notify GM
-Hooks.on('closeJournalSheet', onVttJournalClose);
-Hooks.on('closeJournalEntrySheet', onVttJournalClose);
 
 // VTT Token Hide — default-on-create + per-token HUD button + sprite hiding on VTT
 Hooks.on('preCreateToken', onPreCreateToken);

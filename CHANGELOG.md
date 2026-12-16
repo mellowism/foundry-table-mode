@@ -2,6 +2,20 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.29.0] — 2026-12-16
+
+### Added — Show on TV
+- One clean box over the map on the TV shows an image, a journal page (text, image, PDF or video), one thing at a time. No journal window, no window frame.
+- **Show on TV** in the image window (portraits, item images, image pages, chat images); **Show / hide on TV** when you right-click a journal in the sidebar or a page in a journal's page list; the TV icon in a journal's title bar shows the open page.
+- An **On TV** pill at the top of the GM's screen: ◀ ▶ turn the journal's pages (or scroll a long page on the TV), ✕ hides it. **Clear TV** in the Table Mode toolbar.
+- The GM sends the content ready to show (secrets left out), so the TV user no longer gets temporary access to the page. When the TV reloads, it gets back what was shown.
+
+### Removed
+- The old journal push that opened the whole journal sheet on the TV.
+
+### Unchanged for now
+- Pages with a "Push to TV as iframe" link still open that link as before (it moves into Show on TV in the next version).
+
 ## [0.28.1] — 2026-12-16
 
 ### Changed

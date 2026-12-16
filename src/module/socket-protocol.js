@@ -13,5 +13,8 @@ export const MSG = {
   EMBED_OPEN: 'embed.open',
   EMBED_CLOSE: 'embed.close',
   EMBED_RELOAD: 'embed.reload',
-  NOTE_HOVER: 'note.hover'
+  NOTE_HOVER: 'note.hover',
+  TV_SHOW: 'tv.show',
+  TV_CLEAR: 'tv.clear',
+  TV_NAV: 'tv.nav'
 };
