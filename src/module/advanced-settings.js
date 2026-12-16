@@ -2,7 +2,6 @@ import { MODULE_ID } from './socket-protocol.js';
 
 // Set-once or troubleshooting settings, kept out of the main settings list.
 const ADVANCED_KEYS = [
-  'trimUnusedTools',
   'defaultHiddenTokens',
   'embedClipHostChrome',
   'vttAspect',

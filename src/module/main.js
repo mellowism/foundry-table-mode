@@ -14,6 +14,7 @@ import {
 } from './viewbox-controller.js';
 import { onUpdateSceneAudio } from './scene-audio.js';
 import { registerUiTrim, applySidebarTrim, refreshUiTrim } from './ui-trim.js';
+import { installTokenMenu, closeTokenMenu } from './token-menu.js';
 import { registerPlacementRingHooks, refreshPlacementRings, toggleRingsNow } from './placement-rings.js';
 
 registerPlacementRingHooks();
@@ -95,10 +96,13 @@ Hooks.once('init', () => {
   registerPartyMarkerContextMenu();
   registerPartyMarkerHooks();
   registerUiTrim();
+  installTokenMenu();
 });
 
+Hooks.on('canvasTearDown', () => closeTokenMenu());
+
 Hooks.on('renderSidebar', () => applySidebarTrim());
-Hooks.on(`${MODULE_ID}.trimUnusedTools`, () => refreshUiTrim());
+Hooks.on(`${MODULE_ID}.hiddenTools`, () => refreshUiTrim());
 
 Hooks.on('canvasReady', () => {
   adoptPartyMarkerTokens().catch((e) => console.warn(`[${MODULE_ID}] adoptPartyMarkerTokens`, e));

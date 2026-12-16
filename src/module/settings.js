@@ -1,5 +1,6 @@
 import { MODULE_ID } from './socket-protocol.js';
 import { AdvancedSettings } from './advanced-settings.js';
+import { CustomizeSettings } from './customize-settings.js';
 
 export const SETTINGS = {
   VTT_USER_ID: 'vttUserId',
@@ -54,6 +55,14 @@ export function registerSettings() {
     choices: userChoices, default: '', requiresReload: false
   });
 
+  game.settings.registerMenu(MODULE_ID, 'customize', {
+    name: game.i18n.localize('TABLE_MODE.Customize.Title'),
+    label: game.i18n.localize('TABLE_MODE.Customize.Label'),
+    icon: 'fas fa-list-check',
+    type: CustomizeSettings,
+    restricted: true
+  });
+
   game.settings.registerMenu(MODULE_ID, 'advanced', {
     name: game.i18n.localize('TABLE_MODE.Settings.Advanced.Name'),
     label: game.i18n.localize('TABLE_MODE.Settings.Advanced.Label'),
@@ -98,12 +107,13 @@ export function registerSettings() {
     default: true, requiresReload: false
   });
 
-  game.settings.register(MODULE_ID, 'trimUnusedTools', {
-    name: game.i18n.localize('TABLE_MODE.Settings.TrimUnusedTools.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.TrimUnusedTools.Hint'),
-    scope: 'world', config: false, type: Boolean,
-    default: true, requiresReload: false,
-    onChange: () => Hooks.callAll(`${MODULE_ID}.trimUnusedTools`)
+  game.settings.register(MODULE_ID, 'tokenMenuItems', {
+    scope: 'world', config: false, type: Object, default: {}
+  });
+
+  game.settings.register(MODULE_ID, 'hiddenTools', {
+    scope: 'world', config: false, type: Object, default: {},
+    onChange: () => Hooks.callAll(`${MODULE_ID}.hiddenTools`)
   });
 
   game.settings.register(MODULE_ID, SETTINGS.PRESERVE_SELECTORS, {

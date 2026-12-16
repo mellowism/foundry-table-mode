@@ -2,6 +2,18 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.27.0] — 2026-12-16
+
+### Added — Token menu (GM)
+Right-clicking a token opens a clear list instead of Foundry's small icon HUD: **Show/hide on TV · HP ± · Conditions ▸ · Target · Add to / remove from combat · Light (torch) · Open sheet · Delete**, plus optional *Hide from players, Movement ▸, Elevation, Configure token, Use as party marker*.
+- HP: type `-7` (or `7`) for damage, `+5` to heal, Enter. Uses dnd5e's damage rules (temp HP first).
+- Conditions stay open so several can be toggled; active ones are ticked.
+- TV visibility, hide, combat, light and delete apply to the whole selection when the clicked token is part of it. Delete asks first.
+- **Alt + right-click** opens Foundry's own HUD. Players are unaffected.
+
+### Added — Customize…
+Settings → Table Mode → **Customize…**: checkboxes for which token-menu entries show, and which tools are hidden for the GM (Ambient sounds, Drawings, Tiles, Placeables, Items, Rollable tables, Cards — each on its own). Replaces 0.26's single *Hide unused tools* switch.
+
 ## [0.26.0] — 2026-12-16
 
 ### Changed — A new scene starts from silence
