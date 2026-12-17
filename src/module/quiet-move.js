@@ -119,7 +119,9 @@ async function onPointerUp(ev) {
   if (!dx && !dy) return;
   const updates = d.tokens.map(t => ({ _id: t.doc.id, x: t.x + dx, y: t.y + dy }));
   try {
-    await canvas.scene.updateEmbeddedDocuments('Token', updates, { animate: false, teleport: true });
+    // "displace" = jump straight there (v13+ replacement for the deprecated `teleport: true`).
+    const movement = Object.fromEntries(updates.map(u => [u._id, { waypoints: [{ x: u.x, y: u.y, action: 'displace' }], method: 'api' }]));
+    await canvas.scene.updateEmbeddedDocuments('Token', updates, { animate: false, movement });
   } catch (e) {
     console.error(`[${MODULE_ID}] quiet move failed`, e);
   }

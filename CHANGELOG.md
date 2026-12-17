@@ -2,6 +2,11 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.33.1] — 2026-12-17
+
+### Fixed
+- **Quiet move** (Ctrl+drag) no longer logs the Foundry deprecation warning `DatabaseUpdateOperation#teleport`. It now uses the v13+ movement API (`displace`), which keeps working after Foundry v15.
+
 ## [0.33.0] — 2026-12-16
 
 ### Changed — A shop is a page you choose
