@@ -77,12 +77,76 @@ function applyUprightNote(note) {
   note.tooltip.rotation = -getViewRotation();
 }
 
+/* ------------------------------------------------------------------ */
+/* HUDs (token HUD, note HUD, …)                                        */
+/* ------------------------------------------------------------------ */
+/*
+ * Foundry lines the #hud layer up with the canvas using only its position
+ * and scale (HeadsUpDisplayContainer#align), so on a rotated view every
+ * HUD lands somewhere else, often off-screen. We add the stage rotation
+ * to #hud, then turn each placeable HUD back upright around its own
+ * centre so its buttons read normally next to the token or note.
+ */
+
+let hudPatched = false;
+
+function uprightPlaceableHud(app) {
+  const el = app?.element;
+  if (!el) return;
+  const deg = getViewRotationDeg();
+  if (!deg) {
+    if (el.dataset.tmUpright) { el.style.transformOrigin = ''; delete el.dataset.tmUpright; }
+    return;
+  }
+  const s = app.position?.scale ?? 1;
+  const w = Number(app.position?.width) || el.offsetWidth || 0;
+  const h = Number(app.position?.height) || el.offsetHeight || 0;
+  el.dataset.tmUpright = '1';
+  el.style.transformOrigin = '0 0';
+  el.style.transform = `scale(${s}) translate(${w / 2}px, ${h / 2}px) rotate(${-deg}deg) translate(${-w / 2}px, ${-h / 2}px)`;
+}
+
+function patchHuds() {
+  if (hudPatched) return;
+  const hudApi = foundry.applications?.hud;
+  const Container = hudApi?.HeadsUpDisplayContainer;
+  const Base = hudApi?.BasePlaceableHUD;
+  if (!Container?.prototype?.align || !Base?.prototype) return;
+  hudPatched = true;
+
+  const align = Container.prototype.align;
+  Container.prototype.align = function (...args) {
+    const out = align.apply(this, args);
+    const el = this.rendered ? this.element : null;
+    if (!el) return out;
+    const deg = getViewRotationDeg();
+    if (deg) {
+      el.dataset.tmRotated = '1';
+      el.style.transformOrigin = '0 0';
+      el.style.transform = `scale(${canvas.stage.scale.x}) rotate(${deg}deg)`;
+    } else if (el.dataset.tmRotated) {
+      el.style.transformOrigin = '';
+      delete el.dataset.tmRotated;
+    }
+    return out;
+  };
+
+  // setPosition, not _onPosition: TokenHUD overrides _onPosition without super.
+  const setPosition = Base.prototype.setPosition;
+  Base.prototype.setPosition = function (...args) {
+    const out = setPosition.apply(this, args);
+    try { uprightPlaceableHud(this); } catch (e) { console.warn(`[${MODULE_ID}] upright HUD`, e); }
+    return out;
+  };
+}
+
 /** Apply the stage rotation and straighten everything already drawn. */
 export function applyViewRotation() {
   if (!canvas?.ready || !canvas.stage) return;
   canvas.stage.rotation = getViewRotation();
   for (const t of canvas.tokens?.placeables ?? []) applyUprightToken(t);
   for (const n of canvas.notes?.placeables ?? []) applyUprightNote(n);
+  canvas.hud?.align?.();
   Hooks.callAll(`${MODULE_ID}.viewRotation`, getViewRotationDeg());
 }
 
@@ -98,6 +162,7 @@ export function onViewRotationSettingChange() {
 }
 
 export function registerViewRotationHooks() {
+  patchHuds();
   Hooks.on('refreshToken', (token) => applyUprightToken(token));
   Hooks.on('refreshNote', (note) => applyUprightNote(note));
   Hooks.on('canvasReady', () => applyViewRotation());

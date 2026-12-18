@@ -2,7 +2,7 @@
   "id": "foundry-table-mode",
   "title": "Foundry Table Mode",
   "description": "Table-TV tools for in-person play: a dedicated TV user client, viewbox, fog brush, push journals to the TV, TV volume, a GM token menu and a quieter GM interface.",
-  "version": "0.33.1",
+  "version": "0.34.0",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -19,7 +19,7 @@
   "readme": "https://github.com/mellowism/foundry-table-mode/blob/main/README.md",
   "license": "https://github.com/mellowism/foundry-table-mode/blob/main/LICENSE",
   "esmodules": [
-    "dist/table-mode-v0.33.1.js"
+    "dist/table-mode-v0.34.0.js"
   ],
   "styles": [
     "src/styles/table-mode.css"

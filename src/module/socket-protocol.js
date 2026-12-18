@@ -17,5 +17,7 @@ export const MSG = {
   TV_SHOW: 'tv.show',
   TV_CLEAR: 'tv.clear',
   TV_NAV: 'tv.nav',
-  TV_STATE: 'tv.state'
+  TV_STATE: 'tv.state',
+  PLACEMENT_PREVIEW: 'placement.preview',
+  PLACEMENT_CLEAR: 'placement.clear'
 };

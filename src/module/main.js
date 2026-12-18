@@ -23,6 +23,7 @@ import { installNoPause } from './no-pause.js';
 import { tvVolumeApi, applyTvVolume } from './tv-volume.js';
 import { registerViewRotationHooks, applyViewRotation, onViewRotationSettingChange } from './gm-rotation.js';
 registerViewRotationHooks();
+registerPlacementPreview();
 Hooks.on(`${MODULE_ID}.viewRotationSetting`, onViewRotationSettingChange);
 registerQuietMove();
 import { applyUiCleanup } from './vtt-ui-cleanup.js';
@@ -30,6 +31,7 @@ import { handleIncomingReload } from './client-actions.js';
 import { installTvShow, handleTvShow, handleTvClear, handleTvNav, handleTvState, resendToTv } from './tv-show.js';
 import { installShop } from './shop.js';
 import { installNoteHud, onCanvasReady as onNoteHudCanvasReady } from './note-hud.js';
+import { registerPlacementPreview, handlePlacementMessage } from './placement-preview.js';
 import {
   onDrawNote,
   onRefreshNote,
@@ -132,6 +134,9 @@ Hooks.once('ready', () => {
           handleTvState(msg); break;
         case MSG.NOTE_HOVER:
           handleNoteHover(msg); break;
+        case MSG.PLACEMENT_PREVIEW:
+        case MSG.PLACEMENT_CLEAR:
+          handlePlacementMessage(msg); break;
       }
     } catch (e) {
       console.error(`[${MODULE_ID}] socket handler error`, e);

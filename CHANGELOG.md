@@ -2,6 +2,14 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.34.0] — 2026-12-18
+
+### Added
+- **Spell areas on the TV while you aim.** When the GM places an area (a spell template, or any Region placement), the TV draws the area and the grid spaces it covers live, following the mouse and the mouse-wheel rotation. The players see which squares a fireball will hit before you click. The drawing goes when you place, skip or cancel; the placed template stays hidden on the TV as before. If the GM client goes quiet mid-placement, the TV clears it after a few seconds.
+
+### Fixed
+- **HUDs on a rotated view.** With *Rotate my view* on, Foundry placed the token HUD (Alt + right-click) and the map-note HUD (show/hide for players) off-screen, because it lines up its HUD layer with the canvas's position and zoom but not its rotation. The HUD layer now follows the rotation, and each HUD is turned back upright next to its token or note.
+
 ## [0.33.1] — 2026-12-17
 
 ### Fixed
