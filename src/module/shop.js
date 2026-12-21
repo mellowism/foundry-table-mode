@@ -20,6 +20,8 @@ import { showOnTv, isOnTv, currentShow, addHeaderButton, menuEntry, sortedPages,
 const tt = (key, data) => (data ? game.i18n.format(`TABLE_MODE.Shop.${key}`, data) : game.i18n.localize(`TABLE_MODE.Shop.${key}`));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = (x) => foundry.utils.deepClone(x);
+// Prices, coins, rarity and item types below are dnd5e's. Other systems get no shop UI.
+const isDnd5e = () => game.system?.id === 'dnd5e';
 
 const COIN_CP = { pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 };
 const RARITY_GP = { common: 100, uncommon: 400, rare: 4000, veryRare: 40000, legendary: 200000 };
@@ -309,7 +311,7 @@ function dragData(ev) {
 
 /** Put the panel under each shop page the journal shows, plus the shop icon in the title bar. */
 function onRenderJournalSheet(app, html) {
-  if (!game.user?.isGM) return;
+  if (!game.user?.isGM || !isDnd5e()) return;
   const doc = app?.document;
   if (doc?.documentName !== 'JournalEntry') return;
   const root = html?.jquery ? html[0] : (html instanceof HTMLElement ? html : app.element);
@@ -339,7 +341,7 @@ export function installShop() {
 
   // The journal's ⋮ menu: make the open page a shop, or stop
   Hooks.on('getHeaderControlsJournalEntrySheet', (app, controls) => {
-    if (!game.user?.isGM) return;
+    if (!game.user?.isGM || !isDnd5e()) return;
     const pageOf = () => { const id = currentPageId(app); return id ? app.document.pages.get(id) : sortedPages(app.document)[0]; };
     const run = async () => { const page = pageOf(); if (!page) return; if (isShopPage(page)) await unmakeShop(page); else await makeShop(page); };
     if (app.options?.actions) app.options.actions.tableModeShopToggle = run;
@@ -348,13 +350,13 @@ export function installShop() {
 
   // Journal sidebar: add a shop page
   Hooks.on('getJournalEntryContextOptions', (_app, items) => {
-    if (!game.user?.isGM) return;
+    if (!game.user?.isGM || !isDnd5e()) return;
     items.push(menuEntry(tt('AddPage'), 'fa-solid fa-shop', (li) => addShopPage(game.journal.get(li?.dataset?.entryId ?? li?.dataset?.documentId))));
   });
 
   // A journal's page list: make this page a shop, or stop
   Hooks.on('getJournalEntryPageContextOptions', (app, items) => {
-    if (!game.user?.isGM) return;
+    if (!game.user?.isGM || !isDnd5e()) return;
     items.push(menuEntry(tt('Toggle'), 'fa-solid fa-shop', async (li) => {
       const page = app.document?.pages?.get(li?.dataset?.pageId ?? li?.closest?.('[data-page-id]')?.dataset?.pageId);
       if (!page) return;
@@ -363,8 +365,8 @@ export function installShop() {
   });
 
   // The board on the TV follows the shop and its items' prices
-  Hooks.on('updateJournalEntryPage', (page) => { if (game.user?.isGM) refreshIf(c => c.shopPageUuid === page.uuid); });
-  Hooks.on('updateItem', (item) => { if (game.user?.isGM) refreshIf(c => c.itemUuids?.includes(item.uuid)); });
+  Hooks.on('updateJournalEntryPage', (page) => { if (game.user?.isGM && isDnd5e()) refreshIf(c => c.shopPageUuid === page.uuid); });
+  Hooks.on('updateItem', (item) => { if (game.user?.isGM && isDnd5e()) refreshIf(c => c.itemUuids?.includes(item.uuid)); });
 }
 
 /* ---------- styles ---------- */
