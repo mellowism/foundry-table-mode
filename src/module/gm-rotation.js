@@ -7,7 +7,7 @@ import { getVttUserId, SETTINGS } from './settings.js';
  *
  * Foundry has no view rotation. We rotate `canvas.stage` on this client only;
  * PIXI maps pointer events through the rotation, so dragging, clicking, the ruler
- * and the viewbox keep working (verified by Carl with a console test 2026-12-14).
+ * and the viewbox keep working (checked with a console test).
  * What we fix on top:
  *   - token images stay upright (mesh angle counter-rotated, token rotation kept)
  *   - token name and tooltip stay upright, on the screen-bottom / screen-top side

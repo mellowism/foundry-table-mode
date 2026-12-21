@@ -258,7 +258,7 @@ On world load the first `canvasReady` fires before `ready`, when `canvas.ready` 
 
 v0.15.0 hid the template's own PIXI container (cone/circle outline + controlIcon) but the purple grid-highlight squares Foundry draws to mark covered cells remained visible. The highlight layer is a separate PIXI Graphics owned by `canvas.interface.grid.highlightLayers`, keyed by `template.highlightId` — not a child of the template.
 
-Verified live (Session 260513-silent-elk): VTT-console showed `template.visible: false` correctly but the matching `MeasuredTemplate.{id}` highlight layer was `visible: true`. Two-axis suppression is now applied — template container AND grid-highlight layer.
+Verified live: VTT-console showed `template.visible: false` correctly but the matching `MeasuredTemplate.{id}` highlight layer was `visible: true`. Two-axis suppression is now applied — template container AND grid-highlight layer.
 
 ## [0.15.0] — 2026-05-14
 
@@ -288,7 +288,7 @@ Observer is installed lazily on first `applyUiCleanup()` pass when the user is t
 
 v0.14.1's preserve-aware UI cleanup ran on `ready` but Theripper93's Combat Tracker Dock injects its DOM later — after `ready` fires. Walking up from `#combat-dock` found nothing, so ancestors stayed hidden.
 
-Verified live (Session 260507-golden-clay): manually re-running the preserve-walk in console immediately after world load made the carousel appear correctly. The algorithm was right; the call timing was wrong.
+Verified live: manually re-running the preserve-walk in console immediately after world load made the carousel appear correctly. The algorithm was right; the call timing was wrong.
 
 **Fix:** added `applyUiCleanup()` to the `canvasReady` hook so the preserve-aware ancestor unhide picks up DOM injected by other modules during canvas redraw. Idempotent — safe to re-run on every canvas change.
 
@@ -300,7 +300,7 @@ Verified live (Session 260507-golden-clay): manually re-running the preserve-wal
 
 `Hide VTT UI` worked by applying `display: none !important` to Foundry's UI wrapper elements (`#ui-top`, `#ui-middle`, etc.). Combat Tracker Dock (Theripper93's "Carousel Combat Tracker") and similar modules render their DOM as children of those wrappers — so they got hidden along with the wrapper, and on the VTT client the carousel was completely invisible despite working perfectly on the GM laptop.
 
-**Diagnose flow that surfaced this** (Session 260507-golden-clay): combat-dock DOM existed on the VTT client with all combatant data, but its `getBoundingClientRect()` was 0×0 because the `#ui-top` parent had `display: none` from our injected stylesheet. Force-showing `#ui-top` alone wasn't enough — `#ui-middle` was hidden too. After force-showing both, the dock still had height 0 because it had computed its layout while hidden; a single `window.dispatchEvent(new Event('resize'))` triggered re-layout and the carousel finally rendered.
+**Diagnose flow that surfaced this:** combat-dock DOM existed on the VTT client with all combatant data, but its `getBoundingClientRect()` was 0×0 because the `#ui-top` parent had `display: none` from our injected stylesheet. Force-showing `#ui-top` alone wasn't enough — `#ui-middle` was hidden too. After force-showing both, the dock still had height 0 because it had computed its layout while hidden; a single `window.dispatchEvent(new Event('resize'))` triggered re-layout and the carousel finally rendered.
 
 **Fix:** new world-scoped string setting **"Preserve elements on VTT (CSS selectors)"** (default: `#combat-dock`). Comma-separated CSS selectors. After applying the hide stylesheet, we walk up from each preserve-target and force-show every ancestor that's in our hide list, then dispatch a single `resize` event to trigger relayout for any third-party modules that computed sizes while hidden.
 
@@ -316,7 +316,7 @@ Verified live (Session 260507-golden-clay): manually re-running the preserve-wal
 
 ### Changed — Map note labels on VTT is now a 3-mode setting (replaces v0.13.0 boolean)
 
-The v0.13.0 "Always show" approach worked, but on dense scenes (Frosthold ~80 notes) labels overlapped each other unreadably. Replaced the boolean with a 3-state choice:
+The v0.13.0 "Always show" approach worked, but on dense scenes (around 80 notes) labels overlapped each other unreadably. Replaced the boolean with a 3-state choice:
 
 - **Off** — Foundry default (Alt-hover only; impractical without a keyboard at the table)
 - **Always show** — every visible note's label persistently shown (the v0.13.0 behavior)
@@ -381,7 +381,7 @@ CSS refactor: removed `.table-mode-embed-iframe-clipped` class in favour of `[da
 
 ### Fixed — Push-to-VTT now does page-level elevate / revert (decouples HUD visibility from TV-push readability)
 
-After the Frosthold mega-journal was split into 98 atomic single-page journals, the persistent `ownership[vttUserId] = OBSERVER` workaround broke our note-HUD: the VTT user always saw every map note icon regardless of HUD-toggle state. Two grants were fighting — HUD's `ownership.default` toggle vs the persistent VTT user explicit grant.
+After a large journal was split into about 100 single-page journals, the persistent `ownership[vttUserId] = OBSERVER` workaround broke our note-HUD: the VTT user always saw every map note icon regardless of HUD-toggle state. Two grants were fighting — HUD's `ownership.default` toggle vs the persistent VTT user explicit grant.
 
 **Fix:** restore the v0.4.x elevate/revert pattern, but at **page level** (not journal level). Atomic dnd5e pages have `ownership.default = 0` explicit, which blocks inheritance from journal-level grants — so journal-level elevation no longer cascades to pages. Page-level explicit user grant is the only cascade that reliably reaches the user.
 
@@ -425,7 +425,7 @@ v0.12.1 fixed the Promise/TOC race but the bug persisted on multi-page journals 
 
 **Fix:** after `await render` + `await goToPage`, schedule a `requestAnimationFrame` that calls `scrollIntoView({block: 'start'})` on the matching `[data-page-id]` element inside the journal content. Bypasses the system subclass's incomplete navigation by working at the DOM level.
 
-Verified diagnostic from the field (Frosthold journal, 99 pages):
+Verified diagnostic from a live game (a journal with 99 pages):
 - GM log: `Show on VTT → zBhbqr3kZIvRRGG1 QiAtDJL9xWoi65Zy (index: 15)` ✅
 - VTT log: `Journal opened on VTT … (index: 15)` ✅
 - Sheet rendered in multi-page scrollable mode despite `mode: 1` request — needed DOM-level scroll fallback.
