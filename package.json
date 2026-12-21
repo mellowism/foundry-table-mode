@@ -1,6 +1,6 @@
 {
   "name": "foundry-table-mode",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "Foundry VTT module for in-person play with a TV on the table as the battle map.",
   "private": true,
   "type": "module",

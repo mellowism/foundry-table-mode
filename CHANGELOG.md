@@ -2,6 +2,30 @@
 
 All notable changes to Foundry Table Mode are documented here.
 
+## [0.35.0] — 2026-12-21
+
+Getting Table Mode ready for other tables. Foundry v14 only from this version.
+
+### Changed
+- **Nothing is hidden on a fresh install.** *Customize…* no longer hides any GM map tools or sidebar tabs until you tick them. A world that already used Table Mode and never saved *Customize…* keeps what it had.
+- **Settings load earlier** (at Foundry's init), and the **TV user** and **Party marker** lists are refreshed when you open *Configure Settings*, so a user or actor you just made can be picked without reloading.
+- **Shops are only offered with the dnd5e system**, since prices, coins and rarities are dnd5e's.
+- **Wording:** "TV" instead of "VTT" in messages and labels. The miniature-scale message now names the right setting, *TV picture width (mm)*.
+- The `_FoundryTableMode` actor folder is made only when the fog brush first needs it, not on every load.
+- The manifest URL now points at the latest GitHub release, and each release has its own download link. Installs from the old URL move over on their next update.
+- Requires Foundry v14 (verified on 14.371). Recommends Mellow Moods and Mellow Spell Launcher.
+
+### Added
+- **Stop all audio when a scene is activated** (world setting, on by default). Turn it off to keep playlists going across scenes. The `tableMode.sceneAudioStopped` hook still fires either way.
+- **Debug logging** (setting for this computer, off by default). Routine console messages only show when it's on; warnings and errors always show.
+- A README for new users: what you need, setup step by step, every setting, what the module changes in your world, and the Foundry methods it patches.
+
+### Fixed
+- The Actors directory's "Use as Party Marker" entries use Foundry v14's menu format, so they no longer log a deprecation warning.
+
+### Removed
+- An unused embed template and its styles.
+
 ## [0.34.0] — 2026-12-18
 
 ### Added
