@@ -4,8 +4,22 @@
   "description": "Table-TV tools for in-person play: a dedicated TV user client, viewbox, fog brush, push journals to the TV, TV volume, a GM token menu and a quieter GM interface.",
   "version": "0.34.0",
   "compatibility": {
-    "minimum": "13",
-    "verified": "14"
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "relationships": {
+    "recommends": [
+      {
+        "id": "mellow-moods",
+        "type": "module",
+        "reason": "Moods start on scene activation after Table Mode has stopped the old audio."
+      },
+      {
+        "id": "mellow-spell-launcher",
+        "type": "module",
+        "reason": "Adds a Spells entry to the Table Mode token menu."
+      }
+    ]
   },
   "authors": [
     {
@@ -32,8 +46,8 @@
     }
   ],
   "socket": true,
-  "manifest": "https://raw.githubusercontent.com/mellowism/foundry-table-mode/main/module.json",
-  "download": "https://github.com/mellowism/foundry-table-mode/releases/latest/download/foundry-table-mode.zip",
+  "manifest": "https://github.com/mellowism/foundry-table-mode/releases/latest/download/module.json",
+  "download": "https://github.com/mellowism/foundry-table-mode/releases/download/v0.34.0/foundry-table-mode.zip",
   "protected": false,
   "library": false,
   "flags": {

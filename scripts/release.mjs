@@ -5,7 +5,8 @@
  *   2. npm run build (rimraf → rollup → sync-manifest)
  *   3. Build zip via scripts/build-zip.ps1
  *   4. Stage + commit (if dirty) + push
- *   5. gh release create with zip attached
+ *   5. gh release create with the zip and module.json attached
+ *      (module.json is what the manifest URL .../releases/latest/download/module.json serves)
  *
  * Usage:
  *   - Edit CHANGELOG.md with new version section
@@ -59,6 +60,13 @@ if (!changelog.includes(`[${pkg.version}]`)) {
 // 1. Build (rimraf + rollup + sync-manifest)
 run('npm run build');
 
+// Pre-flight: module.json was synced to this version (download URL included)
+const manifest = JSON.parse(readFileSync('./module.json', 'utf8'));
+if (manifest.version !== pkg.version || !manifest.download?.includes(`/download/${tag}/`)) {
+  console.error(`✗ module.json is not synced to ${pkg.version} (version=${manifest.version}, download=${manifest.download}).`);
+  process.exit(1);
+}
+
 // 2. Zip
 run('powershell -ExecutionPolicy Bypass -File scripts/build-zip.ps1');
 
@@ -79,7 +87,7 @@ const notesFile = './release-notes-tmp.md';
 import('node:fs').then(fs => {
   fs.writeFileSync(notesFile, versionSection);
   try {
-    run(`gh release create ${tag} foundry-table-mode.zip --title "${tag}" --notes-file ${notesFile}`);
+    run(`gh release create ${tag} foundry-table-mode.zip module.json --title "${tag}" --notes-file ${notesFile}`);
   } finally {
     fs.unlinkSync(notesFile);
   }
