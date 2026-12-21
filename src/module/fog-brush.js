@@ -1,5 +1,7 @@
 import { MODULE_ID } from './socket-protocol.js';
-import { getVttUserId } from './settings.js';
+import { getVttUserId, registerDynamicChoices } from './settings.js';
+import { menuEntry } from './tv-show.js';
+import { log } from './log.js';
 
 /**
  * Fog Reveal Brush v2 — actor-linked paint-mode brush.
@@ -78,8 +80,8 @@ export function registerBrushSettings() {
     default: ''
   });
   game.settings.register(MODULE_ID, PARTY_MARKER_SOURCE_SETTING, {
-    name: game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.Name'),
-    hint: game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.Hint'),
+    name: 'TABLE_MODE.Settings.PartyMarkerSource.Name',
+    hint: 'TABLE_MODE.Settings.PartyMarkerSource.Hint',
     scope: 'world',
     config: true,
     type: String,
@@ -87,13 +89,14 @@ export function registerBrushSettings() {
     default: '',
     onChange: () => adoptPartyMarkerTokens()
   });
+  registerDynamicChoices(PARTY_MARKER_SOURCE_SETTING, partyMarkerChoices);
 }
 
 /**
  * Choices for the party-marker setting: none, then group actors (dnd5e
  * Party / Encounter), then the rest. The module's own helper actors are
- * left out. Built when settings register at `ready`; actors created later
- * can still be chosen from the Actors directory context menu.
+ * left out. Rebuilt when Configure Settings opens, so actors made after
+ * the world loaded are listed; the Actors directory context menu works too.
  */
 function partyMarkerChoices() {
   const choices = { '': game.i18n.localize('TABLE_MODE.Settings.PartyMarkerSource.None') };
@@ -122,24 +125,18 @@ export async function setPartyMarkerSource(actorId) {
 }
 
 /**
- * "Use as party marker" in the Actors directory context menu. v13+ passes
+ * "Use as party marker" in the Actors directory context menu. Foundry passes
  * the entry element; its data-entry-id is the actor id.
  */
 export function registerPartyMarkerContextMenu() {
   Hooks.on('getActorContextOptions', (_app, options) => {
     const idOf = (li) => li?.dataset?.entryId ?? li?.[0]?.dataset?.entryId;
-    options.push({
-      name: 'TABLE_MODE.PartyMarker.UseAsMarker',
-      icon: '<i class="fas fa-map-pin"></i>',
-      condition: (li) => game.user.isGM && idOf(li) !== getPartyMarkerSource(),
-      callback: (li) => setPartyMarkerSource(idOf(li))
-    });
-    options.push({
-      name: 'TABLE_MODE.PartyMarker.ResetMarker',
-      icon: '<i class="fas fa-undo"></i>',
-      condition: (li) => game.user.isGM && idOf(li) === getPartyMarkerSource(),
-      callback: () => setPartyMarkerSource('')
-    });
+    options.push(menuEntry(game.i18n.localize('TABLE_MODE.PartyMarker.UseAsMarker'), 'fas fa-map-pin',
+      (li) => setPartyMarkerSource(idOf(li)),
+      (li) => game.user.isGM && idOf(li) !== getPartyMarkerSource()));
+    options.push(menuEntry(game.i18n.localize('TABLE_MODE.PartyMarker.ResetMarker'), 'fas fa-undo',
+      () => setPartyMarkerSource(''),
+      (li) => game.user.isGM && idOf(li) === getPartyMarkerSource()));
   });
 }
 
@@ -218,18 +215,19 @@ async function ensureBrushActor() {
 /**
  * Migrate any pre-existing _FogBrush / _PartyMarker actors into the module
  * folder. Runs on ready hook — older versions created these in the root.
+ * The folder is only made when there is a helper actor to put in it; a world
+ * that never used the fog brush gets no folder.
  */
 export async function migrateActorsToFolder() {
   if (!game.user?.isGM) return;
-  const folder = await ensureModuleFolder();
+  const existing = findModuleFolder();
+  const strays = [ACTOR_NAME, PARTY_MARKER_ACTOR_NAME]
+    .map(name => game.actors.find(a => a.name === name))
+    .filter(actor => actor && (!existing || actor.folder?.id !== existing.id));
+  if (!strays.length) return;
+  const folder = existing ?? await ensureModuleFolder();
   if (!folder) return;
-  const updates = [];
-  for (const name of [ACTOR_NAME, PARTY_MARKER_ACTOR_NAME]) {
-    const actor = game.actors.find(a => a.name === name);
-    if (actor && actor.folder?.id !== folder.id) {
-      updates.push({ _id: actor.id, folder: folder.id });
-    }
-  }
+  const updates = strays.map(actor => ({ _id: actor.id, folder: folder.id }));
   if (updates.length) {
     try {
       await Actor.updateDocuments(updates);
@@ -243,10 +241,12 @@ export async function migrateActorsToFolder() {
  * Ensure a hidden Actor folder exists to keep the module's helper actors
  * (_FogBrush, _PartyMarker) out of the main actor sidebar listing.
  */
+function findModuleFolder() {
+  return game.folders.find(f => f.type === 'Actor' && f.name === '_FoundryTableMode') ?? null;
+}
+
 async function ensureModuleFolder() {
-  const existing = game.folders.find(
-    f => f.type === 'Actor' && f.name === '_FoundryTableMode'
-  );
+  const existing = findModuleFolder();
   if (existing) return existing;
   try {
     return await Folder.create({
@@ -344,7 +344,7 @@ export async function removeLegacyPartyMarkers() {
       console.warn(`[${MODULE_ID}] Removing old party marker on ${scene.name} failed`, e);
     }
   }
-  if (removed) console.log(`[${MODULE_ID}] removed ${removed} old _PartyMarker token(s)`);
+  if (removed) log(`removed ${removed} old _PartyMarker token(s)`);
 }
 
 /**

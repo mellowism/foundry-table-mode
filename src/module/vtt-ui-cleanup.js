@@ -1,4 +1,5 @@
 import { MODULE_ID } from './socket-protocol.js';
+import { log } from './log.js';
 import { isHideUiEnabled, getVttUserId, getPreserveSelectors } from './settings.js';
 
 const STYLE_ID = `${MODULE_ID}-ui-cleanup`;
@@ -160,5 +161,5 @@ export function applyUiCleanup() {
     }
   }
 
-  console.log(`[${MODULE_ID}] UI cleanup applied`);
+  log('UI cleanup applied');
 }

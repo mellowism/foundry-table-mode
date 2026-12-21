@@ -1,5 +1,6 @@
 import { MODULE_ID, SOCKET_NAME, MSG } from './socket-protocol.js';
-import { registerSettings, getVttUserId } from './settings.js';
+import { registerSettings, getVttUserId, refreshSettingChoices, migrateHiddenToolsDefaults } from './settings.js';
+import { log } from './log.js';
 import { registerSceneControls } from './gm-toolbar.js';
 import { handleIncomingViewport } from './viewport-controller.js';
 import {
@@ -80,7 +81,9 @@ const NOTE_LABELS_SETTING_KEYS = new Set(['noteLabelsMode', 'vttUserId']);
 const HIDE_TEMPLATES_SETTING_KEYS = new Set(['hideTemplatesOnVtt', 'vttUserId']);
 
 Hooks.once('init', () => {
-  console.log(`[${MODULE_ID}] init`);
+  registerSettings();
+  registerFogBrushSettings();
+  log('init');
   registerSceneControls();
   installNoteHud();
   installCursorPatches();
@@ -103,14 +106,14 @@ Hooks.once('ready', () => {
   const mod = game.modules.get(MODULE_ID);
   if (mod) mod.api = { ...(mod.api ?? {}), toggleRings: toggleRingsNow, tvVolume: tvVolumeApi };
   onViewboxReady().catch((e) => console.error(`[${MODULE_ID}] viewbox ready error`, e));
-  registerSettings();
-  registerFogBrushSettings();
+  refreshSettingChoices();   // users and actors exist now
   installNoPause();
+  migrateHiddenToolsDefaults().catch((e) => console.warn(`[${MODULE_ID}] migrateHiddenToolsDefaults`, e));
   migrateActorsToFolder().catch((e) => console.warn(`[${MODULE_ID}] migrateActorsToFolder`, e));
   removeLegacyPartyMarkers()
     .then(() => adoptPartyMarkerTokens())
     .catch((e) => console.warn(`[${MODULE_ID}] party marker migration`, e));
-  console.log(`[${MODULE_ID}] ready — user=${game.user?.name} gm=${game.user?.isGM}`);
+  log(`ready — user=${game.user?.name} gm=${game.user?.isGM}`);
 
   game.socket.on(SOCKET_NAME, (msg) => {
     try {
@@ -149,16 +152,15 @@ Hooks.once('ready', () => {
   }
 
   applyUiCleanup();
-  refreshUiTrim();   // getSceneControlButtons may have run before settings existed
+  refreshUiTrim();
 
-  // Re-sweep token visibility now that settings are registered. canvasReady
-  // can fire before this hook, in which case the early reapplyAll() bailed
-  // out (settings reads throw before ready). Catch up here.
+  // Re-sweep once everything is loaded. Cheap and idempotent; kept from when
+  // settings registered at `ready` and an early canvasReady had to bail out.
   reapplyVttTokenHide();
   reapplyAllNoteLabels();
   reapplyHideTemplates();
   applyTvVolume().catch((e) => console.error(`[${MODULE_ID}] tvVolume ready error`, e));
-  applyViewRotation();   // canvasReady may have fired before settings existed
+  applyViewRotation();
 });
 
 Hooks.on('updateSetting', (setting) => {

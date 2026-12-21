@@ -1,4 +1,5 @@
 import { MODULE_ID, SOCKET_NAME, MSG } from './socket-protocol.js';
+import { log } from './log.js';
 import { getVttUserId, getAspectOverride, getMiniScale } from './settings.js';
 import { ViewboxOverlay } from './viewbox-overlay.js';
 
@@ -16,8 +17,6 @@ function effectiveAspect() {
   try { override = getAspectOverride(); } catch (_) { /* settings not ready yet */ }
   return override ?? vttAspect ?? FALLBACK_ASPECT;
 }
-
-function log(...args) { console.log(`[${MODULE_ID}]`, ...args); }
 
 /** Viewbox size so one grid square = squareMm on the TV, or null if not configured. */
 function miniScaleSize(scene) {
@@ -203,7 +202,7 @@ export function handleClientHello(msg) {
   const aspect = payload.aspect;
   if (!aspect || !isFinite(aspect) || aspect <= 0) return;
   vttAspect = aspect;
-  log(`VTT aspect received: ${aspect.toFixed(3)} (${payload.innerWidth}×${payload.innerHeight})`);
+  log(`TV aspect received: ${aspect.toFixed(3)} (${payload.innerWidth}×${payload.innerHeight})`);
   if (overlay && getAspectOverride() == null) { overlay.setAspect(aspect); applyMiniScaleNow(); }
   // VTT (re)loaded → send it the current view right away.
   broadcastCurrent();

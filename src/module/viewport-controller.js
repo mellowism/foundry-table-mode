@@ -1,9 +1,6 @@
 import { MODULE_ID, SOCKET_NAME, MSG } from './socket-protocol.js';
+import { log } from './log.js';
 import { getVttUserId, getAnimationDuration } from './settings.js';
-
-function log(...args) {
-  console.log(`[${MODULE_ID}]`, ...args);
-}
 
 function warn(...args) {
   console.warn(`[${MODULE_ID}]`, ...args);

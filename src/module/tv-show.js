@@ -253,12 +253,22 @@ function onRenderPageSheet(app, html) {
 
 /* ---------- where "Show on TV" lives ---------- */
 
-export function menuEntry(label, icon, run) {
+/**
+ * A context-menu entry in the shape this Foundry generation expects (v14:
+ * label / visible / onClick; older: name / condition / callback).
+ * `visible(target)` is optional; both callbacks get the entry's element.
+ */
+export function menuEntry(label, icon, run, visible = null) {
   const html = `<i class="${icon}"></i>`;
   const el = (t) => (t?.jquery ? t[0] : t);
-  return isV14()
-    ? { label, icon: html, onClick: (_ev, target) => run(el(target)) }
-    : { name: label, icon: html, callback: (li) => run(el(li)) };
+  if (isV14()) {
+    const entry = { label, icon: html, onClick: (_ev, target) => run(el(target)) };
+    if (visible) entry.visible = (target) => visible(el(target));
+    return entry;
+  }
+  const entry = { name: label, icon: html, callback: (li) => run(el(li)) };
+  if (visible) entry.condition = (li) => visible(el(li));
+  return entry;
 }
 
 export function currentPageId(app) {

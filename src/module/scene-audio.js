@@ -3,9 +3,10 @@ import { isStopMusicOnSceneEnabled } from './settings.js';
 /**
  * When the GM activates a scene, start from silence: stop every playlist
  * that is playing — music, ambience, loop layers and effects — except the
- * new scene's own playlist, which core then starts.
+ * new scene's own playlist, which core then starts. World setting "Stop all
+ * audio when a scene is activated" (default on) turns the stopping off.
  *
- * Afterwards — also when nothing had to stop — it calls the hook
+ * Afterwards — also when nothing had to stop, or the setting is off — it calls the hook
  * `tableMode.sceneAudioStopped(scene)` on this GM client, so other modules
  * that start sound on scene activation (e.g. a mood module) can wait for it
  * instead of racing it.

@@ -62,8 +62,7 @@ function suppressTokenRuler(token) {
 }
 
 function isThisClientTheVtt() {
-  // Settings register at `ready`, but canvasReady can fire earlier. Reading
-  // an unregistered setting throws — return false in that early window.
+  // Settings register at `init` since 0.35; the guard stays for safety.
   try {
     return game.user.id === getVttUserId();
   } catch (_) {

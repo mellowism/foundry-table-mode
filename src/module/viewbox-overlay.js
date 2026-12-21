@@ -1,11 +1,11 @@
 import { getViewRotation, sceneDirForScreen } from './gm-rotation.js';
+import { log } from './log.js';
 
 const MODULE_ID = 'foundry-table-mode';
 const COLOR = 0x00bcd4;
 const COLOR_ACTIVE = 0xffc107;
 const BORDER_WIDTH = 4;
 const HANDLE_RADIUS = 26;
-const LABEL = 'VTT Viewbox';
 const MIN_SIZE = 200;
 const DEFAULT_ASPECT = 16 / 9;
 
@@ -44,7 +44,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
     this._bindDrag(this.box, 'move');
 
     // Label (passive)
-    this.label = new PIXI.Text(LABEL, {
+    this.label = new PIXI.Text(game.i18n.localize('TABLE_MODE.Viewbox.Label'), {
       fontFamily: 'Signika, sans-serif',
       fontSize: 22,
       fontWeight: 'bold',
@@ -95,7 +95,7 @@ export class ViewboxOverlay extends foundry.canvas.layers.CanvasLayer {
       const pos = self._sceneLocal(ev);
       self.dragging = { kind, origin: pos, start: { ...self.state }, corner: self._handleCorner() };
       self._redraw(true);
-      console.log(`[${MODULE_ID}] drag start`, kind, pos);
+      log('drag start', kind, pos);
       target.on('globalpointermove', onMove);
     });
     target.on('pointerup', onEnd);

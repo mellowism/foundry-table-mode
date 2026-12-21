@@ -9,7 +9,7 @@ function hiddenKeys(kind) {
   let chosen = {};
   try {
     chosen = game.settings.get(MODULE_ID, 'hiddenTools') ?? {};
-  } catch (_) { /* before settings register at `ready` */ }
+  } catch (_) { /* settings not registered */ }
   return HIDEABLE_TOOLS.filter(i => i.kind === kind && (chosen[i.key] ?? i.on)).map(i => i.key);
 }
 

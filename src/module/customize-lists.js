@@ -22,16 +22,16 @@ export const TOKEN_MENU_ITEMS = [
 ];
 
 /**
- * Hide GM tools a table-TV game doesn't use. Each one is a checkbox under
+ * Hide GM tools a table-TV game may not use. Each one is a checkbox under
  * Settings → Table Mode → Customize… (`hiddenTools`); `on` is the default.
- * Tiles stay by default (Monk's Active Tiles uses them).
+ * Nothing is hidden until the GM ticks it (since 0.35).
  */
 export const HIDEABLE_TOOLS = [
-  { key: 'sounds', kind: 'control', on: true },
-  { key: 'drawings', kind: 'control', on: true },
+  { key: 'sounds', kind: 'control', on: false },
+  { key: 'drawings', kind: 'control', on: false },
   { key: 'tiles', kind: 'control', on: false },
-  { key: 'placeables', kind: 'tab', on: true },
-  { key: 'items', kind: 'tab', on: true },
-  { key: 'tables', kind: 'tab', on: true },
-  { key: 'cards', kind: 'tab', on: true }
+  { key: 'placeables', kind: 'tab', on: false },
+  { key: 'items', kind: 'tab', on: false },
+  { key: 'tables', kind: 'tab', on: false },
+  { key: 'cards', kind: 'tab', on: false }
 ];

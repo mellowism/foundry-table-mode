@@ -1,11 +1,12 @@
 import { MODULE_ID } from './socket-protocol.js';
+import { log } from './log.js';
 import { getVttUserId, isPlacementRingsEnabled, isRingsForced, SETTINGS } from './settings.js';
 
 /**
  * Placement rings — VTT client only.
  *
  * While a combat on this scene exists but has NOT started (round 0, i.e. after
- * "Kamp starter" and before "Begin Combat"), draw a faint ring under every
+ * the combatants are added and before "Begin Combat"), draw a faint ring under every
  * visible combatant token so the GM can put the physical miniatures in the
  * right place. Red = hostile, blue = friendly, yellow = neutral.
  * The rings vanish as soon as the combat starts or ends.
@@ -124,7 +125,7 @@ export function registerPlacementRingHooks() {
     if (['x', 'y', 'hidden', 'width', 'height', 'disposition'].some(k => k in (change ?? {}))) r();
   });
   Hooks.on('canvasTearDown', onCanvasTeardownRings);
-  console.log(`[${MODULE_ID}] placement rings ready`);
+  log('placement rings ready');
 }
 
 /** GM: toggle "show rings now". Returns the new state. */
