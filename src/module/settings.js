@@ -146,14 +146,6 @@ function onRenderSettingsConfig(_app, html) {
       opt.selected = v === value;
       return opt;
     }));
-    // A value no longer in the list (e.g. a deleted user) stays shown rather than silently changing.
-    if (value && !(value in choices)) {
-      const opt = document.createElement('option');
-      opt.value = value;
-      opt.textContent = value;
-      opt.selected = true;
-      select.append(opt);
-    }
   }
 }
 
